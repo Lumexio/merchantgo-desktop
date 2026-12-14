@@ -48,9 +48,7 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: MerchantGo ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
-          files: |
-            release/*.deb
-            release/*.yml
+          files: release/*.deb
 
   build-windows:
     runs-on: windows-latest
@@ -86,6 +84,6 @@ jobs:
           name: MerchantGo ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            release/**/*.exe
+            release/**/*Setup*.exe
             release/**/*.nupkg
             release/**/RELEASES

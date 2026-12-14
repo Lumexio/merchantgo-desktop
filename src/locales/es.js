@@ -138,12 +138,8 @@ export default {
     emptyCart: 'El carrito está vacío. Toca artículos para agregarlos.',
     total: 'Total:',
     change: 'Cambio: {amount}',
+    recordCard: '💳 Registrar pago con tarjeta',
     cashPay: '💵 Pagar en efectivo',
-    card: '💳 Tarjeta ({provider})',
-    manual: 'Manual',
-    connectTerminal: '💡 Conectar una terminal…',
-    mpError: 'Error de MercadoPago Point: {message}',
-    clipError: 'Error de Clip: {message}',
   },
   onboarding: {
     title: '¿Dónde sincronizar tu catálogo?',

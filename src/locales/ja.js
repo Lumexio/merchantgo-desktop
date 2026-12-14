@@ -138,12 +138,8 @@ export default {
     emptyCart: 'カートは空です。品目をタップして追加してください。',
     total: '合計：',
     change: 'お釣り：{amount}',
+    recordCard: '💳 カード払いを記録',
     cashPay: '💵 現金で支払う',
-    card: '💳 カード（{provider}）',
-    manual: '手動',
-    connectTerminal: '💡 決済端末を接続…',
-    mpError: 'MercadoPago Pointのエラー：{message}',
-    clipError: 'Clipのエラー：{message}',
   },
   onboarding: {
     title: 'カタログの同期先を選んでください',

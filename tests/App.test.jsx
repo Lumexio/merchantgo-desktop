@@ -123,3 +123,26 @@ describe('Phase 2 order integrity', () => {
     expect(await fetchMenuItems('t')).toEqual([{ $id: 'm1', id: 'm1', name: 'Tea', price: 2.5 }]);
   });
 });
+
+describe('card payments', () => {
+  it('records a card sale without calling any terminal API', async () => {
+    const { createRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const { default: RegisterView } = await import('../src/RegisterView.jsx');
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock;
+    const onSettle = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      createRoot(container).render(React.createElement(RegisterView, {
+        menuItems: [{ id: 'm1', name: 'Latte', category: 'Coffee', price: 3.5 }], session: {}, onSettle,
+      }));
+    });
+    await act(async () => { [...container.querySelectorAll('div')].filter(div => div.textContent === 'LatteCoffee$3.50').at(-1).click(); });
+    await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent.includes('Record card payment')).click(); });
+    expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 3.5 }));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

@@ -138,12 +138,8 @@ export default {
     emptyCart: 'Cart is empty. Tap items to add.',
     total: 'Total:',
     change: 'Change due: {amount}',
+    recordCard: '💳 Record card payment',
     cashPay: '💵 Cash Pay',
-    card: '💳 Card ({provider})',
-    manual: 'Manual',
-    connectTerminal: '💡 Connect a terminal…',
-    mpError: 'MercadoPago Point error: {message}',
-    clipError: 'Clip error: {message}',
   },
   onboarding: {
     title: 'Where should your catalog sync?',

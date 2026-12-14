@@ -138,12 +138,8 @@ export default {
     emptyCart: 'Le panier est vide. Touchez des articles pour les ajouter.',
     total: 'Total :',
     change: 'Monnaie à rendre : {amount}',
+    recordCard: '💳 Enregistrer un paiement par carte',
     cashPay: '💵 Payer en espèces',
-    card: '💳 Carte ({provider})',
-    manual: 'Manuel',
-    connectTerminal: '💡 Connecter un terminal…',
-    mpError: 'Erreur MercadoPago Point : {message}',
-    clipError: 'Erreur Clip : {message}',
   },
   onboarding: {
     title: 'Où synchroniser votre catalogue ?',

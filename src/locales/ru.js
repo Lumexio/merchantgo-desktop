@@ -138,12 +138,8 @@ export default {
     emptyCart: 'Корзина пуста. Нажмите на позиции, чтобы добавить.',
     total: 'Итого:',
     change: 'Сдача: {amount}',
+    recordCard: '💳 Записать оплату картой',
     cashPay: '💵 Оплата наличными',
-    card: '💳 Карта ({provider})',
-    manual: 'Вручную',
-    connectTerminal: '💡 Подключить терминал…',
-    mpError: 'Ошибка MercadoPago Point: {message}',
-    clipError: 'Ошибка Clip: {message}',
   },
   onboarding: {
     title: 'Где синхронизировать каталог?',

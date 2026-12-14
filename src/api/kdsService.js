@@ -38,6 +38,30 @@ export async function fetchActiveOrders(token) {
   }));
 }
 
+// Paid plans keep the menu on the server, which also prices their orders.
+export async function fetchMenuItems(token) {
+  const result = await request('/tenant/menu-items', token);
+  return result.items.map(item => ({ ...item, id: item.$id || item.id, price: Number(item.price) || 0 }));
+}
+
+// The id is fixed when the sale is made, so a retry or a queued replay cannot record it twice.
+export function expressOrderPayload(cartItems, total) {
+  return {
+    id: crypto.randomUUID(),
+    table: 'Express Counter',
+    total,
+    items: cartItems.map(item => `${item.name} x${item.qty}`),
+    lines: cartItems.map(item => ({ menu_item_id: item.id, qty: item.qty })),
+  };
+}
+
+export function voidCloudOrder(token, orderId, reason) {
+  return request(`/orders/${encodeURIComponent(orderId)}/void`, token, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
 export function executeCashout(token, type) {
   return request('/orders/corte-de-caja', token, {
     method: 'POST',

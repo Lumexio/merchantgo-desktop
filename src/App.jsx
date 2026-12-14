@@ -112,6 +112,8 @@ const LocalPinGate = ({ onAuthenticate }) => {
   );
 };
 
+const STATION_CODE_KEY = 'merchantgo.desktop.stationCode';
+
 export default function App() {
   const [isFirstLaunch, setIsFirstLaunch] = useState(() => !hasLocalRegister());
   const [isSettingUpOffline, setIsSettingUpOffline] = useState(false);
@@ -119,6 +121,7 @@ export default function App() {
   const [localAdminPin, setLocalAdminPin] = useState('');
   const [localMode, setLocalMode] = useState('SOLO_FOOD_TRUCK');
   const [cloudPin, setCloudPin] = useState('');
+  const [stationCode, setStationCode] = useState(() => localStorage.getItem(STATION_CODE_KEY) || '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [session, setSession] = useState(null);
@@ -128,8 +131,6 @@ export default function App() {
   const [activeDesktopMod, setActiveDesktopMod] = useState(null);
   
   const [activeTab, setActiveTab] = useState('register');
-  const [printerStatus, setPrinterStatus] = useState(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastZReport, setLastZReport] = useState(null);
   const [localShift, setLocalShift] = useState(() => getLocalShift());
   const [shiftModalOpen, setShiftModalOpen] = useState(false);
@@ -145,19 +146,6 @@ export default function App() {
   const [menuPrice, setMenuPrice] = useState('');
   const [isIngredient, setIsIngredient] = useState(false);
 
-  useEffect(() => {
-    // Listen to simulated Electron IPC signals if inside desktop executable
-    if (window.merchantGoIPC) {
-      window.merchantGoIPC.on('print-ticket-status', (msg) => {
-        setPrinterStatus(msg.message);
-        setTimeout(() => setPrinterStatus(null), 5000);
-      });
-      window.merchantGoIPC.on('drawer-status', (_msg) => {
-        setDrawerOpen(true);
-        setTimeout(() => setDrawerOpen(false), 8000);
-      });
-    }
-  }, []);
 
   useEffect(() => {
     const handleKeydown = (e) => {
@@ -234,23 +222,8 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
-  const handlePrintTicket = (ticketData) => {
-    if (window.merchantGoIPC) {
-      window.merchantGoIPC.send('print-ticket', ticketData || { ticket_id: 'Z-FULL-2026', total: '$249.70' });
-    } else {
-      setPrinterStatus('⚡ [Web Mode Simulation] Digital receipt formatted & PDF Z-Report audit compiled.');
-      setTimeout(() => setPrinterStatus(null), 4500);
-    }
-  };
-
-  const handleOpenDrawer = () => {
-    if (window.merchantGoIPC) {
-      window.merchantGoIPC.send('drawer-open', 'CASHIER_PIN_01');
-    } else {
-      setDrawerOpen(true);
-      setTimeout(() => setDrawerOpen(false), 5000);
-    }
-  };
+  // The system print dialog: pick a receipt printer or save as PDF. Only the .print-area card prints (see index.css).
+  const handlePrintTicket = () => window.print();
 
   const executeCorte = async (type) => {
     if (session?.token) {
@@ -264,7 +237,6 @@ export default function App() {
           gross_sales: `$${report.gross_revenue.toFixed(2)}`,
           cash_collected: `$${report.payment_breakdown.cash.toFixed(2)}`,
           card_settled: `$${report.payment_breakdown.card.toFixed(2)}`,
-          waiter_tips_pool: `$${report.waiter_tips_pool.toFixed(2)}`,
           status: report.status,
         });
       } catch (error) {
@@ -275,7 +247,6 @@ export default function App() {
     try {
       const report = closeLocalShift();
       setLastZReport(report);
-      handlePrintTicket(report);
       setLocalShift(null);
       alert(`${report.id} generated. The staff shift is closed and the terminal will lock.`);
       setSession(null);
@@ -287,7 +258,11 @@ export default function App() {
   const connectCloudStation = async () => {
     try {
       setConnectionError(null);
-      setSession(await authenticatePin(cloudPin));
+      const staffSession = await authenticatePin(stationCode, cloudPin);
+      // The station code identifies this restaurant; keep it so staff only type their PIN next time.
+      localStorage.setItem(STATION_CODE_KEY, stationCode);
+      setCloudPin('');
+      setSession(staffSession);
       setIsFirstLaunch(false);
     } catch (error) {
       setConnectionError(error.message);
@@ -343,9 +318,7 @@ export default function App() {
           setAccounts(accounts.filter(account => account.id !== id));
         }
       }
-      
-      if (method === 'CASH') handleOpenDrawer();
-    } catch (error) {
+          } catch (error) {
       setConnectionError(error.message);
     }
   };
@@ -411,8 +384,9 @@ export default function App() {
               <button style={{ padding: '14px', borderRadius: '8px', border: 'none', background: 'var(--accent-success)', color: '#000', fontWeight: 700 }} onClick={connectAccount}>
                 Sign In to MerchantGo
               </button>
-              <div style={{ fontSize: '0.75rem', color: '#9496a3' }}>or use a configured paid staff station PIN</div>
-              <input type="password" inputMode="numeric" placeholder="Staff PIN" value={cloudPin} onChange={event => setCloudPin(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <div style={{ fontSize: '0.75rem', color: '#9496a3' }}>or sign in as staff with the station code from the web Staff screen and your PIN</div>
+              <input type="text" autoCapitalize="characters" placeholder="Station code" aria-label="Station code" value={stationCode} onChange={event => setStationCode(event.target.value.toUpperCase())} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="password" inputMode="numeric" placeholder="Staff PIN" aria-label="Staff PIN" value={cloudPin} onChange={event => setCloudPin(event.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={event => event.key === 'Enter' && connectCloudStation()} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} onClick={connectCloudStation}>
                 Connect Cloud Station
               </button>
@@ -487,9 +461,6 @@ export default function App() {
           <button onClick={() => setActiveTab('accounts')} className={activeTab === 'accounts' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
             Active Floor Accounts ({accounts.length})
           </button>
-          <button onClick={() => setActiveTab('cashdrawer')} className={activeTab === 'cashdrawer' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
-            Cash Drawer & Float
-          </button>
           <button onClick={() => setActiveTab('zreport')} className={activeTab === 'zreport' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem', backgroundColor: activeTab === 'zreport' ? 'var(--accent-success)' : '', color: activeTab === 'zreport' ? '#000' : '' }}>
             El Corte de Caja (Z-Report)
           </button>
@@ -519,12 +490,6 @@ export default function App() {
             </button>
           )}
           <button onClick={() => setSession(null)} className="btn-secondary" style={{ padding: '8px 14px' }}>🔒 Lock</button>
-          <button onClick={() => handleOpenDrawer()} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '0.85rem', color: 'var(--primary)', borderColor: 'var(--primary)' }}>
-            🔓 Open Drawer
-          </button>
-          <button onClick={() => handlePrintTicket()} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '0.85rem' }}>
-            <Printer size={16} /> Preview Receipt
-          </button>
         </div>
       </header>
 
@@ -532,11 +497,6 @@ export default function App() {
       {kdsWarning && (
         <div style={{ backgroundColor: 'rgba(255, 193, 7, 0.2)', borderBottom: '1px solid #fff', padding: '12px 24px', textAlign: 'center', fontWeight: 800, fontSize: '0.95rem', color: '#ffc107', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
           ⚠️ KDS Unreachable — Print/Relay Manually
-        </div>
-      )}
-      {(printerStatus || drawerOpen) && (
-        <div style={{ backgroundColor: drawerOpen ? 'rgba(0, 255, 102, 0.2)' : 'rgba(255, 107, 0, 0.2)', borderBottom: '1px solid #fff', padding: '12px 24px', textAlign: 'center', fontWeight: 800, fontSize: '0.95rem', color: drawerOpen ? 'var(--accent-success)' : 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          {drawerOpen ? '🔓 CASH DRAWER UNLOCKED & TILL ACCESSED' : printerStatus}
         </div>
       )}
       {connectionError && (
@@ -576,8 +536,7 @@ export default function App() {
                     } else throw e;
                   }
                 }
-                if (method === 'CASH') handleOpenDrawer();
-                else alert(`Card terminal payment for $${total} completed.`);
+                if (method !== 'CASH') alert(`Card terminal payment for $${total} completed.`);
               } catch (e) {
                 alert(e.message);
               }
@@ -800,33 +759,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: CASH DRAWER */}
-        {activeTab === 'cashdrawer' && (
-          <div className="glass-box" style={{ maxWidth: '800px', margin: '0 auto', padding: '40px' }}>
-            <h2 style={{ fontSize: '2.2rem', marginBottom: '14px' }}>Cash Drawer & Till Float Management</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '1.05rem', marginBottom: '32px' }}>
-              Manage the local cash register float and authenticated MerchantGo session status.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px', marginBottom: '32px' }}>
-              <div style={{ background: 'var(--bg-input)', padding: '20px', borderRadius: '14px' }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', display: 'block', textTransform: 'uppercase', marginBottom: '6px' }}>Current Cash Float</span>
-                <strong style={{ fontSize: '2.4rem', color: 'var(--accent-success)', fontFamily: 'Outfit' }}>$4,120.50 MXN</strong>
-              </div>
-              <div style={{ background: 'var(--bg-input)', padding: '20px', borderRadius: '14px' }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', display: 'block', textTransform: 'uppercase', marginBottom: '6px' }}>Drawer Lock State</span>
-                <strong style={{ fontSize: '2rem', color: drawerOpen ? 'var(--accent-success)' : 'var(--primary)', fontFamily: 'Outfit', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {drawerOpen ? '🔓 UNLOCKED' : '🔒 LOCKED'}
-                </strong>
-              </div>
-            </div>
-
-            <button onClick={handleOpenDrawer} className="btn-pos" style={{ width: '100%', padding: '16px', fontSize: '1.1rem' }}>
-              Open Digital Register Session →
-            </button>
-          </div>
-        )}
-
         {/* TAB 3: EL CORTE DE CAJA (Z-REPORT) */}
         {activeTab === 'zreport' && (
           <div style={{ maxWidth: '960px', margin: '0 auto' }}>
@@ -868,18 +800,18 @@ export default function App() {
 
             {/* Generated Ticket output */}
             {lastZReport && (
-              <div className="glass-box" style={{ border: '2px solid var(--accent-success)', background: 'var(--bg-card)', padding: '36px', animation: 'fadeIn 0.4s' }}>
+              <div className="glass-box print-area" style={{ border: '2px solid var(--accent-success)', background: 'var(--bg-card)', padding: '36px', animation: 'fadeIn 0.4s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px dashed rgba(255,255,255,0.2)', paddingBottom: '18px', marginBottom: '22px' }}>
                   <div>
                     <span style={{ color: 'var(--accent-success)', fontWeight: 800, fontSize: '0.85rem', display: 'block' }}>✔ Z-REPORT TICKET #{lastZReport.id} GENERATED</span>
                     <h3 style={{ fontSize: '1.8rem' }}>{lastZReport.type}</h3>
                   </div>
-                  <button onClick={() => handlePrintTicket(lastZReport)} className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--accent-success)', color: '#000', fontWeight: 800 }}>
-                    <Printer size={16} /> Export Audit PDF Ticket
+                  <button onClick={handlePrintTicket} className="btn-secondary no-print" style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--accent-success)', color: '#000', fontWeight: 800 }}>
+                    <Printer size={16} /> Print or save as PDF
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Gross Revenue</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.gross_sales}</strong>
@@ -891,10 +823,6 @@ export default function App() {
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Card Terminal</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.card_settled}</strong>
-                  </div>
-                  <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Staff Tips Pool</span>
-                    <strong style={{ fontSize: '1.5rem', color: '#ffb800' }}>{lastZReport.waiter_tips_pool}</strong>
                   </div>
                 </div>
 

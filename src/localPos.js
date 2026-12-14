@@ -332,7 +332,6 @@ export function closeLocalShift() {
     gross_sales: `$${gross.toFixed(2)}`,
     cash_collected: `$${shiftOrders.filter(order => order.paymentMethod === 'CASH').reduce((sum, order) => sum + order.total, 0).toFixed(2)}`,
     card_settled: `$${shiftOrders.filter(order => order.paymentMethod === 'CARD').reduce((sum, order) => sum + order.total, 0).toFixed(2)}`,
-    waiter_tips_pool: '$0.00',
     status: 'SHIFT CLOSED',
   };
   write(ORDERS_KEY, orders.map(order => order.shiftId === shift.id ? { ...order, closedShiftId: shift.id } : order));

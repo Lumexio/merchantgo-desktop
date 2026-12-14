@@ -15,10 +15,10 @@ async function request(path, token, options = {}) {
   return json.data ?? json;
 }
 
-export function authenticatePin(pin) {
+export function authenticatePin(stationCode, pin) {
   return request('/auth/pin', null, {
     method: 'POST',
-    body: JSON.stringify({ pin }),
+    body: JSON.stringify({ stationCode, pin }),
   });
 }
 

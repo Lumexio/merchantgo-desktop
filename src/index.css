@@ -142,3 +142,11 @@ h1, h2, h3, h4 {
   border-radius: var(--radius-lg);
   padding: 24px;
 }
+
+/* Printing (Z-report): only the .print-area card goes to the printer or PDF. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; border: none !important; }
+  .no-print { display: none !important; }
+}

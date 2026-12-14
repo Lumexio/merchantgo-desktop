@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow } = require('electron');
 require('update-electron-app')();
 const path = require('path');
 
@@ -34,26 +34,6 @@ function createWindow() {
     mainWindow = null;
   });
 }
-
-// IPC Handlers for Thermal Printer Integration Hooks & Audit Buffers
-ipcMain.on('print-ticket', (event, zReportData) => {
-  console.log('🖨️ [IPC Thermal Printer Engine] Compiled ESC/POS serial buffer for Z-Report:', zReportData);
-  setTimeout(() => {
-    if (event.sender) {
-      event.sender.send('print-ticket-status', { 
-        status: 'SUCCESS', 
-        message: `ESC/POS Ticket #${zReportData?.ticket_id || 'Z-809'} printed cleanly via Thermal Interface.` 
-      });
-    }
-  }, 600);
-});
-
-ipcMain.on('drawer-open', (event, cashierId) => {
-  console.log(`🔓 [IPC Cash Drawer] Serial signal 27 112 0 50 250 triggered by Cashier PIN: ${cashierId}`);
-  event.sender.send('drawer-status', { status: 'OPENED', timestamp: new Date().toISOString() });
-});
-
-const { db, initDatabase } = require('../src/main/database.cjs');
 
 app.whenReady().then(() => {
   initDatabase();

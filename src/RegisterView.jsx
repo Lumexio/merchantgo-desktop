@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { format, useI18n } from './i18n.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
+  const { t } = useI18n();
   const [cart, setCart] = useState([]);
   const [cashTendered, setCashTendered] = useState(null);
   
@@ -48,14 +50,14 @@ export default function RegisterView({ menuItems, session, onSettle }) {
         ))}
         {menuItems.length === 0 && (
           <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            Menu is empty. Add items in the Menu tab first.
+            {t.register.emptyMenu}
           </div>
         )}
       </div>
 
       {/* Cart Area */}
       <div className="glass-panel" style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column' }}>
-        <h2 style={{ marginBottom: '16px' }}>Current Order</h2>
+        <h2 style={{ marginBottom: '16px' }}>{t.register.currentOrder}</h2>
         <div style={{ flex: 1, overflowY: 'auto', marginBottom: '16px' }}>
           {cart.map(item => (
             <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderBottom: '1px solid var(--border-glass)' }}>
@@ -63,12 +65,12 @@ export default function RegisterView({ menuItems, session, onSettle }) {
               <strong>${(Number(item.price) * item.qty).toFixed(2)}</strong>
             </div>
           ))}
-          {cart.length === 0 && <div style={{ color: 'var(--text-muted)', marginTop: '20px' }}>Cart is empty. Tap items to add.</div>}
+          {cart.length === 0 && <div style={{ color: 'var(--text-muted)', marginTop: '20px' }}>{t.register.emptyCart}</div>}
         </div>
         
         <div style={{ padding: '20px', background: 'var(--bg-input)', borderRadius: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.4rem', fontWeight: 800, marginBottom: '16px' }}>
-            <span>Total:</span>
+            <span>{t.register.total}</span>
             <span>${cartTotal.toFixed(2)}</span>
           </div>
 
@@ -90,13 +92,13 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           )}
           {cashTendered !== null && cashTendered >= cartTotal && !paymentError && (
              <div style={{ color: 'var(--accent-success)', marginBottom: '16px', fontWeight: 700 }}>
-               Change Due: ${(cashTendered - cartTotal).toFixed(2)}
+               {format(t.register.change, { amount: `$${(cashTendered - cartTotal).toFixed(2)}` })}
              </div>
           )}
 
           <div style={{ display: 'flex', gap: '12px' }}>
             <button disabled={cart.length === 0} onClick={() => handlePay('CASH')} className="btn-staff" style={{ flex: 1, background: '#00cc52', color: '#000', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
-              💵 Cash Pay
+              {t.register.cashPay}
             </button>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <button disabled={cart.length === 0} onClick={async () => {
@@ -108,7 +110,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                       headers: { Authorization: `Bearer ${localStorage.getItem('mp_token') || 'TEST_TOKEN'}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ amount: cartTotal, description: "MerchantGo Order" })
                     });
-                  } catch (e) { setPaymentError("MP Point API Error: " + e.message); return; }
+                  } catch (e) { setPaymentError(format(t.register.mpError, { message: e.message })); return; }
                 } else if (terminalProvider === 'CLIP') {
                   try {
                     await fetch(`https://api.clip.mx/v1/payment-requests`, {
@@ -116,14 +118,14 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                       headers: { Authorization: `Bearer ${localStorage.getItem('clip_token') || 'TEST_TOKEN'}`, 'Content-Type': 'application/json' },
                       body: JSON.stringify({ amount: cartTotal, reference: "MerchantGo" })
                     });
-                  } catch (e) { setPaymentError("Clip API Error: " + e.message); return; }
+                  } catch (e) { setPaymentError(format(t.register.clipError, { message: e.message })); return; }
                 }
                 handlePay('CARD');
               }} className="btn-staff" style={{ background: '#635bff', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
-                💳 Card ({terminalProvider === 'NONE' ? 'Manual' : terminalProvider})
+                {format(t.register.card, { provider: terminalProvider === 'NONE' ? t.register.manual : terminalProvider })}
               </button>
               <select value={terminalProvider} onChange={e => { setTerminalProvider(e.target.value); localStorage.setItem('terminal_provider', e.target.value); }} style={{ padding: '6px', background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid var(--border-glass)', borderRadius: '6px', fontSize: '0.75rem' }}>
-                <option value="NONE">💡 Connect a Terminal...</option>
+                <option value="NONE">{t.register.connectTerminal}</option>
                 <option value="CLIP">Clip Terminal</option>
                 <option value="MERCADOPAGO">MercadoPago Point</option>
               </select>

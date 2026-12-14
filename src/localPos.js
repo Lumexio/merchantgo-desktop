@@ -1,3 +1,4 @@
+import { format, strings } from './i18n.jsx';
 const PREFIX = 'merchantgo.desktop.local.';
 const CONFIG_KEY = `${PREFIX}config`;
 const SHIFT_KEY = `${PREFIX}active-shift`;
@@ -44,7 +45,7 @@ function config() {
 
 function requireConfig() {
   const value = config();
-  if (!value) throw new Error('Initialize the local terminal first');
+  if (!value) throw new Error(strings().errors.initFirst);
   return value;
 }
 
@@ -54,7 +55,7 @@ async function hashPin(pin) {
 }
 
 function assertPin(pin) {
-  if (!/^\d{4}$/.test(pin)) throw new Error('Use a 4 digit staff PIN');
+  if (!/^\d{4}$/.test(pin)) throw new Error(strings().errors.pinFormat);
 }
 
 function sessionFor(staff, local) {
@@ -118,9 +119,9 @@ export async function createLocalAdmin(name, pin, mode = 'SOLO_FOOD_TRUCK') {
 export async function addLocalStaff(name, pin) {
   assertPin(pin);
   const local = requireConfig();
-  if (local.mode === 'SOLO_FOOD_TRUCK') throw new Error('Solo Food Truck mode uses the admin as its only operator');
+  if (local.mode === 'SOLO_FOOD_TRUCK') throw new Error(strings().errors.soloOnlyAdmin);
   const pinHash = await hashPin(pin);
-  if (local.staff.some(member => member.pinHash === pinHash)) throw new Error('That PIN is already assigned');
+  if (local.staff.some(member => member.pinHash === pinHash)) throw new Error(strings().errors.pinTaken);
   local.staff.push({
     id: crypto.randomUUID(),
     deviceId: local.deviceId,
@@ -137,9 +138,9 @@ export async function authenticateLocalPin(pin) {
   const local = requireConfig();
   const pinHash = await hashPin(pin);
   const staff = local.staff.find(member => member.active && member.pinHash === pinHash);
-  if (!staff) throw new Error('Invalid local staff PIN');
+  if (!staff) throw new Error(strings().errors.invalidPin);
   const shift = getLocalShift();
-  if (shift && shift.staffId !== staff.id) throw new Error(`${shift.staffName} must close the current shift first`);
+  if (shift && shift.staffId !== staff.id) throw new Error(format(strings().errors.closeShiftFirst, { name: shift.staffName }));
   return sessionFor(staff, local);
 }
 
@@ -191,7 +192,7 @@ export function getLocalShiftStats() {
 export function createLocalOrder(table, total, items = []) {
   const local = requireConfig();
   const shift = getLocalShift();
-  if (!shift) throw new Error('Start a staff shift before creating accounts');
+  if (!shift) throw new Error(strings().errors.startShiftAccounts);
   const order = {
     id: crypto.randomUUID(),
     deviceId: local.deviceId,
@@ -212,7 +213,7 @@ export function createLocalOrder(table, total, items = []) {
 export function updateLocalOrder(orderId, newItems, newTotal) {
   const orders = read(ORDERS_KEY, []);
   const order = orders.find(entry => entry.id === orderId);
-  if (!order) throw new Error('Local account not found');
+  if (!order) throw new Error(strings().errors.accountNotFound);
   
   const updatedOrder = {
     ...order,
@@ -229,7 +230,7 @@ export function updateLocalOrder(orderId, newItems, newTotal) {
 export function settleLocalOrder(orderId, paymentMethod, partialAmount = null) {
   const orders = read(ORDERS_KEY, []);
   const order = orders.find(entry => entry.id === orderId);
-  if (!order) throw new Error('Local account not found');
+  if (!order) throw new Error(strings().errors.accountNotFound);
 
   const amountToSettle = partialAmount && partialAmount < order.total ? Number(partialAmount) : order.total;
   const isPartial = amountToSettle < order.total;
@@ -267,7 +268,7 @@ export function settleLocalOrder(orderId, paymentMethod, partialAmount = null) {
 export function refundLocalOrder(orderId) {
   const orders = read(ORDERS_KEY, []);
   const order = orders.find(entry => entry.id === orderId);
-  if (!order || order.status !== 'SETTLED') throw new Error('Cannot refund an unsettled or missing account');
+  if (!order || order.status !== 'SETTLED') throw new Error(strings().errors.refundUnsettled);
   
   // ponytail: Just change the status. The getLocalShiftStats() and Z-Report 
   // only sum 'SETTLED' orders, so this automatically subtracts the revenue.
@@ -284,9 +285,9 @@ export function getLocalCatalog() {
 export function addLocalMenuItem(name, category, price, type = 'ITEM') {
   const local = requireConfig();
   const items = getLocalCatalog();
-  if (!name.trim()) throw new Error('Menu item name is required');
-  if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid price or cost');
-  if (items.length >= 25) throw new Error('Free offline menus support up to 25 items');
+  if (!name.trim()) throw new Error(strings().errors.menuNameRequired);
+  if (!Number.isFinite(price) || price < 0) throw new Error(strings().errors.invalidPrice);
+  if (items.length >= 25) throw new Error(strings().errors.freeMenuLimit);
   const next = [...items, {
     id: `ITEM-${Date.now().toString(36).toUpperCase()}`,
     deviceId: local.deviceId,
@@ -310,7 +311,7 @@ export function removeLocalMenuItem(id) {
 export function closeLocalShift() {
   const local = requireConfig();
   const shift = getLocalShift();
-  if (!shift) throw new Error('Start a staff shift before generating a Z-report');
+  if (!shift) throw new Error(strings().errors.startShiftZ);
   const closedAt = new Date().toISOString();
   const orders = read(ORDERS_KEY, []);
   const shiftOrders = orders.filter(order => order.status === 'SETTLED' && order.shiftId === shift.id);
@@ -362,7 +363,7 @@ export function createLocalSnapshot() {
 
 export function previewLocalMerge(snapshot) {
   if (snapshot?.schema !== SNAPSHOT_SCHEMA || snapshot.version !== SNAPSHOT_VERSION) {
-    throw new Error('Unsupported MerchantGo snapshot');
+    throw new Error(strings().errors.unsupportedSnapshot);
   }
   const local = createLocalSnapshot();
   const mutable = ['menuItems', 'branches', 'staffProfiles'];

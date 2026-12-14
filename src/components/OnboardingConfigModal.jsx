@@ -1,6 +1,8 @@
+import { useI18n } from '../i18n.jsx';
 import React, { useEffect, useState } from 'react';
 
 export default function OnboardingConfigModal({ session }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function OnboardingConfigModal({ session }) {
     localStorage.setItem('merchantgo.storage_preference', type);
     setVisible(false);
     if (type === 'gdrive') {
-      alert('Google Drive sync is managed via the Web Dashboard. Please authorize there to perform cloud sync operations.');
+      alert(t.onboarding.driveAlert);
     }
   };
 
@@ -45,11 +47,11 @@ export default function OnboardingConfigModal({ session }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '24px' }}>
           <span style={{ fontSize: '24px', marginRight: '12px' }}>☁️</span>
-          <h2 style={{ fontSize: '1.4rem', color: '#fff', margin: 0 }}>Data Sync Configuration</h2>
+          <h2 style={{ fontSize: '1.4rem', color: '#fff', margin: 0 }}>{t.onboarding.title}</h2>
         </div>
         
         <p style={{ color: '#9496a3', marginBottom: '32px', fontSize: '1.05rem', lineHeight: 1.6 }}>
-          As a free user, you can choose where to securely sync your catalog across devices:
+          {t.onboarding.intro}
         </p>
 
         <div
@@ -68,10 +70,10 @@ export default function OnboardingConfigModal({ session }) {
         >
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '8px' }}>
             <span style={{ marginRight: '8px' }}>🏢</span>
-            <strong style={{ fontSize: '1.1rem', color: '#fff' }}>Comet Server</strong>
+            <strong style={{ fontSize: '1.1rem', color: '#fff' }}>{t.onboarding.serverTitle}</strong>
           </div>
           <p style={{ margin: 0, color: '#9496a3', fontSize: '0.95rem' }}>
-            Data is stored on our managed servers. Strict freemium storage limits apply.
+            {t.onboarding.serverBody}
           </p>
         </div>
 
@@ -100,7 +102,7 @@ export default function OnboardingConfigModal({ session }) {
             <strong style={{ fontSize: '1.1rem', color: '#00ff66' }}>Google Drive</strong>
           </div>
           <p style={{ margin: 0, color: '#9496a3', fontSize: '0.95rem' }}>
-            Sync to your personal Drive. <strong style={{ color: '#00ff66' }}>Unlimited capacity.</strong> (Recommended)
+            {t.onboarding.driveBody} <strong style={{ color: '#00ff66' }}>{t.onboarding.recommended}</strong>
           </p>
         </div>
       </div>

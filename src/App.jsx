@@ -34,45 +34,26 @@ import {
   refundLocalOrder,
 } from './localPos';
 import OnboardingConfigModal from './components/OnboardingConfigModal.jsx';
+import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
+// A free kitchen note on a ticket line; the menu has no priced extras.
 const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
-  const [selectedExtras, setSelectedExtras] = useState([]);
-  const availableExtras = [
-    { name: 'Extra Truffle Cream', price: 2.50 },
-    { name: 'Double Protein Shot', price: 4.50 },
-    { name: 'Side Avocado Salsa', price: 2.00 },
-    { name: 'No Onions / Allergic', price: 0.00, alert: true }
-  ];
-
-  const toggleExtra = (extra) => {
-    if (selectedExtras.some(e => e.name === extra.name)) setSelectedExtras(selectedExtras.filter(e => e.name !== extra.name));
-    else setSelectedExtras([...selectedExtras, extra]);
-  };
-
-  const handleAdd = () => {
-    const customTitle = `${item.name}${selectedExtras.length ? ' (+ ' + selectedExtras.map(e => e.name).join(', ') + ')' : ''}`;
-    onConfirm(customTitle);
+  const { t } = useI18n();
+  const [note, setNote] = useState('');
+  const save = () => {
+    const trimmed = note.trim().slice(0, 80);
+    onConfirm(trimmed ? `${item.name} (${trimmed})` : item.name);
   };
 
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div className="glass-panel" style={{ width: '480px', padding: '32px', position: 'relative' }}>
-        <h2 style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>Ticket Modifier</h2>
+        <h2 style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>{t.note.title}</h2>
         <span style={{ fontSize: '1.2rem', color: '#00b368', fontWeight: 800, marginBottom: '24px', display: 'block' }}>{item.name}</span>
-        <div style={{ display: 'grid', gap: '12px', marginBottom: '28px' }}>
-          {availableExtras.map((ex, idx) => {
-            const isSelected = selectedExtras.some(e => e.name === ex.name);
-            return (
-              <div key={idx} onClick={() => toggleExtra(ex)} style={{ padding: '16px', borderRadius: '12px', background: isSelected ? 'rgba(0, 179, 104, 0.15)' : 'var(--glass-overlay)', border: isSelected ? '2px solid #00b368' : '1px solid var(--border-glass)', display: 'flex', justifyContent: 'space-between', cursor: 'pointer' }}>
-                <span style={{ color: ex.alert ? 'var(--accent-error)' : 'var(--text-main)' }}>{ex.name}</span>
-                <span style={{ color: '#00b368' }}>{ex.price > 0 ? `+$${ex.price.toFixed(2)}` : 'FREE'}</span>
-              </div>
-            );
-          })}
-        </div>
+        <input autoFocus type="text" maxLength={80} aria-label={t.note.label} placeholder={t.note.label} value={note} onChange={event => setNote(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} style={{ width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '28px' }} />
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={onClose} className="btn-secondary" style={{ flex: 1, padding: '14px' }}>Cancel</button>
-          <button onClick={handleAdd} className="btn-pos" style={{ flex: 2, padding: '14px' }}>Confirm Modifiers & Save</button>
+          <button onClick={onClose} className="btn-secondary" style={{ flex: 1, padding: '14px' }}>{t.note.cancel}</button>
+          <button onClick={save} className="btn-pos" style={{ flex: 2, padding: '14px' }}>{t.note.save}</button>
         </div>
       </div>
     </div>
@@ -80,21 +61,22 @@ const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
 };
 
 const LocalPinGate = ({ onAuthenticate }) => {
+  const { t } = useI18n();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const unlock = async (pinAttempt) => {
     try {
       onAuthenticate(await authenticateLocalPin(pinAttempt));
     } catch (caught) {
-      setError(caught.message || 'Invalid local staff PIN');
+      setError(caught.message || t.lock.invalidPin);
       setPin('');
     }
   };
   return (
     <div style={{ minHeight: '100vh', background: '#0a0c10', display: 'grid', placeItems: 'center', color: 'var(--text-main)' }}>
       <div className="glass-panel" style={{ width: '380px', padding: '36px', textAlign: 'center' }}>
-        <h1 style={{ marginBottom: '8px' }}>Terminal locked</h1>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>Enter your local staff PIN.</p>
+        <h1 style={{ marginBottom: '8px' }}>{t.lock.title}</h1>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>{t.lock.body}</p>
         <input 
           autoFocus 
           type="password" 
@@ -106,7 +88,8 @@ const LocalPinGate = ({ onAuthenticate }) => {
             if (newPin.length === 4) unlock(newPin);
           }} 
           onKeyDown={event => event.key === 'Enter' && unlock(pin)} 
-          placeholder="Staff PIN" 
+          placeholder={t.start.staffPin} 
+          aria-label={t.start.staffPin} 
           style={{ width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'rgba(0,0,0,.4)', color: 'var(--text-main)', marginBottom: '12px', textAlign: 'center', fontSize: '1.5rem', letterSpacing: '8px' }} 
         />
         {error && <p style={{ color: 'var(--accent-error)', marginBottom: '12px' }}>{error}</p>}
@@ -118,6 +101,7 @@ const LocalPinGate = ({ onAuthenticate }) => {
 const STATION_CODE_KEY = 'merchantgo.desktop.stationCode';
 
 export default function App() {
+  const { t } = useI18n();
   const [isFirstLaunch, setIsFirstLaunch] = useState(() => !hasLocalRegister());
   const [isSettingUpOffline, setIsSettingUpOffline] = useState(false);
   const [localAdminName, setLocalAdminName] = useState('');
@@ -225,7 +209,7 @@ export default function App() {
       const queue = JSON.parse(localStorage.getItem('pos_offline_queue') || '[]');
       if (queue.length > 0) {
         e.preventDefault();
-        e.returnValue = 'You have unsynced offline orders! Please go online before closing.';
+        e.returnValue = t.alerts.unsynced;
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -238,7 +222,7 @@ export default function App() {
   const executeCorte = async (type) => {
     if (session?.token) {
       try {
-        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { enqueueDesktopOperation({ kind: 'cashout', payload: { type } }); return alert('Network error. Cashout queued for background sync.'); } else throw e; }
+        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { enqueueDesktopOperation({ kind: 'cashout', payload: { type } }); return alert(t.alerts.cashoutQueued); } else throw e; }
         const report = result.z_report_ticket;
         setLastZReport({
           id: `Z-${Date.now().toString(36).toUpperCase()}`,
@@ -258,7 +242,7 @@ export default function App() {
       const report = closeLocalShift();
       setLastZReport(report);
       setLocalShift(null);
-      alert(`${report.id} generated. The staff shift is closed and the terminal will lock.`);
+      alert(format(t.alerts.shiftClosed, { id: report.id }));
       setSession(null);
     } catch (error) {
       setConnectionError(error.message);
@@ -297,27 +281,27 @@ export default function App() {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let amountStr = window.prompt(`Settle ${targetAccount.table} (Total: $${targetAccount.total.toFixed(2)}).\nEnter amount to pay now (or leave default for full checkout):`, targetAccount.total.toFixed(2));
+    let amountStr = window.prompt(format(t.alerts.settlePrompt, { table: targetAccount.table, total: `$${targetAccount.total.toFixed(2)}` }), targetAccount.total.toFixed(2));
     if (amountStr === null) return;
     const amount = Number(amountStr);
-    if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return alert('Invalid amount.');
+    if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return alert(t.alerts.invalidAmount);
     const isPartial = amount < targetAccount.total;
 
     // ponytail: The Human Webhook pattern. Instead of building complex infrastructure, we pause execution
     // and force the cashier to visually verify the terminal screen before wiping the order from the system.
     if (method === 'CARD') {
-      const approved = window.confirm(`Please process the card payment for $${amount.toFixed(2)} on the physical terminal. Did the terminal approve the payment?`);
+      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: `$${amount.toFixed(2)}` }));
       if (!approved) return;
     }
     
     try {
       if (session?.token) {
-        if (isPartial) throw new Error('Cloud API does not support partial payments yet.');
+        if (isPartial) throw new Error(t.alerts.noPartial);
         try { await settleCloudOrder(session.token, id, method); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method } }); else throw e; }
         setAccounts(accounts.filter(account => account.id !== id));
       }
       else if (session?.offline) {
-        if (!localShift) throw new Error('Start a staff shift before settling accounts');
+        if (!localShift) throw new Error(t.alerts.startShiftFirst);
         const remainder = settleLocalOrder(id, method, amount);
         setShiftStats(getLocalShiftStats());
         setTransactionHistory(listSettledLocalOrders());
@@ -334,7 +318,7 @@ export default function App() {
   };
 
   const voidAccount = async (id) => {
-    const reason = window.prompt('Why is this order being voided?')?.trim();
+    const reason = window.prompt(t.alerts.voidPrompt)?.trim();
     if (!reason) return;
     try {
       await voidCloudOrder(session.token, id, reason);
@@ -358,10 +342,10 @@ export default function App() {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let newTotalStr = window.prompt(`Adjust Total for ${targetAccount.table} (Current: $${targetAccount.total.toFixed(2)}).\nEnter new total amount:`, targetAccount.total.toFixed(2));
+    let newTotalStr = window.prompt(format(t.alerts.adjustPrompt, { table: targetAccount.table, total: `$${targetAccount.total.toFixed(2)}` }), targetAccount.total.toFixed(2));
     if (newTotalStr === null) return;
     const newTotal = Number(newTotalStr);
-    if (isNaN(newTotal) || newTotal < 0) return alert('Invalid amount.');
+    if (isNaN(newTotal) || newTotal < 0) return alert(t.alerts.invalidAmount);
     
     if (session?.offline) {
       // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt.
@@ -369,13 +353,13 @@ export default function App() {
       updateLocalOrder(id, updatedItems, newTotal);
       setAccounts(accounts.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
     } else {
-      alert('Cloud API does not support manual total adjustments from the terminal yet.');
+      alert(t.alerts.noCloudAdjust);
     }
   };
 
   const handleRefund = (id) => {
     if (!can('SETTLE_ORDER')) return;
-    if (!window.confirm('Are you sure you want to void/refund this transaction? This cannot be undone.')) return;
+    if (!window.confirm(t.alerts.refundConfirm)) return;
     
     if (session?.offline) {
       try {
@@ -386,7 +370,7 @@ export default function App() {
         alert(e.message);
       }
     } else {
-      alert('Cloud API refunds must be processed through the web admin dashboard.');
+      alert(t.alerts.cloudRefundsWeb);
     }
   };
 
@@ -395,36 +379,37 @@ export default function App() {
       <div style={{ minHeight: '100vh', backgroundColor: '#0a0c10', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ background: 'rgba(24, 25, 33, 0.75)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-glass)', width: '100%', maxWidth: '400px', textAlign: 'center' }}>
           <h1 style={{ fontSize: '2.4rem', marginBottom: '8px', color: 'var(--accent-success)' }}>MerchantGo</h1>
-          <p style={{ color: '#9496a3', marginBottom: '32px' }}>Desktop Enterprise KDS & Register</p>
+          <p style={{ color: '#9496a3', marginBottom: '32px' }}>{t.start.tagline}</p>
+          <LanguageSelect style={{ marginBottom: '24px', padding: '8px 12px', borderRadius: '8px', background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid rgba(255,255,255,0.1)' }} />
           {connectionError && <p style={{ color: 'var(--accent-error)', marginBottom: '16px' }}>{connectionError}</p>}
           
           {!isSettingUpOffline ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <input type="email" placeholder="Owner email" value={email} onChange={event => setEmail(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <input type="password" placeholder="Password" value={password} onChange={event => setPassword(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="email" placeholder={t.start.ownerEmail} aria-label={t.start.ownerEmail} value={email} onChange={event => setEmail(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="password" placeholder={t.start.password} aria-label={t.start.password} value={password} onChange={event => setPassword(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: 'none', background: 'var(--accent-success)', color: '#000', fontWeight: 700 }} onClick={connectAccount}>
-                Sign In to MerchantGo
+                {t.start.signIn}
               </button>
-              <div style={{ fontSize: '0.75rem', color: '#9496a3' }}>or sign in as staff with the station code from the web Staff screen and your PIN</div>
-              <input type="text" autoCapitalize="characters" placeholder="Station code" aria-label="Station code" value={stationCode} onChange={event => setStationCode(event.target.value.toUpperCase())} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <input type="password" inputMode="numeric" placeholder="Staff PIN" aria-label="Staff PIN" value={cloudPin} onChange={event => setCloudPin(event.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={event => event.key === 'Enter' && connectCloudStation()} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <div style={{ fontSize: '0.75rem', color: '#9496a3' }}>{t.start.staffHint}</div>
+              <input type="text" autoCapitalize="characters" placeholder={t.start.stationCode} aria-label={t.start.stationCode} value={stationCode} onChange={event => setStationCode(event.target.value.toUpperCase())} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="password" inputMode="numeric" placeholder={t.start.staffPin} aria-label={t.start.staffPin} value={cloudPin} onChange={event => setCloudPin(event.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={event => event.key === 'Enter' && connectCloudStation()} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} onClick={connectCloudStation}>
-                Connect Cloud Station
+                {t.start.connectStation}
               </button>
               <div style={{ height: '1px', background: 'rgba(255,255,255,0.1)', margin: '8px 0' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: 'none', background: 'var(--accent-success)', color: '#000', fontWeight: 600, cursor: 'pointer' }} onClick={() => setIsSettingUpOffline(true)}>
-                Continue Offline (Local Database)
+                {t.start.continueOffline}
               </button>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <h2 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>Create Local Admin</h2>
-              <input type="text" placeholder="Admin Name (e.g. Boss)" value={localAdminName} onChange={e => setLocalAdminName(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <h2 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{t.start.createAdmin}</h2>
+              <input type="text" placeholder={t.start.adminName} aria-label={t.start.adminName} value={localAdminName} onChange={e => setLocalAdminName(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <select value={localMode} onChange={event => setLocalMode(event.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#14171e', color: 'var(--text-main)' }}>
-                <option value="SOLO_FOOD_TRUCK">Solo Food Truck</option>
-                <option value="MULTI_STATION_BAR">Multi-station Restaurant / Bar</option>
+                <option value="SOLO_FOOD_TRUCK">{t.start.soloFoodTruck}</option>
+                <option value="MULTI_STATION_BAR">{t.start.multiStation}</option>
               </select>
-              <input type="password" inputMode="numeric" placeholder="4 digit staff PIN" value={localAdminPin} onChange={event => setLocalAdminPin(event.target.value.replace(/\D/g, '').slice(0, 4))} style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="password" inputMode="numeric" placeholder={t.start.adminPin} aria-label={t.start.adminPin} value={localAdminPin} onChange={event => setLocalAdminPin(event.target.value.replace(/\D/g, '').slice(0, 4))} style={{ padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: 'none', background: 'var(--accent-success)', color: '#000', fontWeight: 600, marginTop: '8px', cursor: 'pointer' }} onClick={async () => {
                 try {
                   setConnectionError(null);
@@ -434,7 +419,7 @@ export default function App() {
                   setConnectionError(error.message);
                 }
               }}>
-                Initialize Local Terminal
+                {t.start.initTerminal}
               </button>
             </div>
           )}
@@ -469,25 +454,25 @@ export default function App() {
           </div>
           <div>
             <span style={{ fontSize: '1.35rem', fontWeight: 800, fontFamily: 'Outfit', display: 'block' }}>
-              MERCHANT<span style={{ color: 'var(--primary)' }}>GO</span> <span style={{ fontSize: '0.65rem', backgroundColor: 'rgba(var(--primary-rgb, 255, 107, 0), 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>ELECTRON DESKTOP POS</span>
+              MERCHANT<span style={{ color: 'var(--primary)' }}>GO</span> <span style={{ fontSize: '0.65rem', backgroundColor: 'rgba(var(--primary-rgb, 255, 107, 0), 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>{t.header.badge}</span>
             </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Console User: <strong>{session?.name} ({session?.role})</strong> • Plan: <strong>{session?.plan}</strong></span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t.header.consoleUser}: <strong>{session?.name} ({session?.role})</strong> • {t.header.plan}: <strong>{session?.plan}</strong></span>
           </div>
         </div>
 
         <nav style={{ display: 'flex', gap: '12px' }}>
           <button onClick={() => setActiveTab('register')} className={activeTab === 'register' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
-            ⚡ Register (POS)
+            {t.header.register}
           </button>
           <button onClick={() => setActiveTab('accounts')} className={activeTab === 'accounts' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
-            Active Floor Accounts ({accounts.length})
+            {format(t.header.accounts, { count: accounts.length })}
           </button>
           <button onClick={() => setActiveTab('zreport')} className={activeTab === 'zreport' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem', backgroundColor: activeTab === 'zreport' ? 'var(--accent-success)' : '', color: activeTab === 'zreport' ? '#000' : '' }}>
-            El Corte de Caja (Z-Report)
+            {t.header.zreport}
           </button>
           {session?.offline && session?.role === 'ADMIN' && (
             <button onClick={() => setActiveTab('menu')} className={activeTab === 'menu' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
-              Menu ({menuItems.length})
+              {format(t.header.menu, { count: menuItems.length })}
             </button>
           )}
         </nav>
@@ -497,27 +482,29 @@ export default function App() {
             <select
               onChange={(e) => document.documentElement.setAttribute('data-theme', e.target.value)}
               style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.85rem', outline: 'none' }}
-              title="Theme (Ponytail mode: minimal CSS-based themes)"
+              title={t.header.theme}
+              aria-label={t.header.theme}
             >
-              <option value="dark-default">Dark (Default)</option>
-              <option value="light-default">Light</option>
-              <option value="dark-ocean">Ocean</option>
-              <option value="light-warm">Warm</option>
+              <option value="dark-default">{t.header.themeDark}</option>
+              <option value="light-default">{t.header.themeLight}</option>
+              <option value="dark-ocean">{t.header.themeOcean}</option>
+              <option value="light-warm">{t.header.themeWarm}</option>
             </select>
           )}
           {session?.offline && (
             <button onClick={() => setShiftModalOpen(true)} className="btn-secondary" style={{ padding: '8px 14px', color: localShift ? 'var(--accent-success)' : '#ffb800' }}>
-              {localShift ? `✓ Shift: ${localShift.staffName}` : 'Start staff shift'}
+              {localShift ? format(t.header.shiftActive, { name: localShift.staffName }) : t.header.startShift}
             </button>
           )}
-          <button onClick={() => setSession(null)} className="btn-secondary" style={{ padding: '8px 14px' }}>🔒 Lock</button>
+          <button onClick={() => setSession(null)} className="btn-secondary" style={{ padding: '8px 14px' }}>{t.header.lock}</button>
+          <LanguageSelect style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.85rem' }} />
         </div>
       </header>
 
       {/* STATUS BANNER */}
       {kdsWarning && (
         <div style={{ backgroundColor: 'rgba(255, 193, 7, 0.2)', borderBottom: '1px solid #fff', padding: '12px 24px', textAlign: 'center', fontWeight: 800, fontSize: '0.95rem', color: '#ffc107', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          ⚠️ KDS Unreachable — Print/Relay Manually
+          {t.header.kdsWarning}
         </div>
       )}
       {connectionError && (
@@ -553,7 +540,7 @@ export default function App() {
                     } else throw e;
                   }
                 }
-                if (method !== 'CASH') alert(`Card terminal payment for $${total} completed.`);
+                if (method !== 'CASH') alert(format(t.alerts.cardDone, { total: `$${total.toFixed(2)}` }));
               } catch (e) {
                 alert(e.message);
               }
@@ -567,39 +554,41 @@ export default function App() {
             {session?.offline && menuItems.length === 0 && (
               <div className="glass-box" style={{ padding: '24px', marginBottom: '28px', border: '1px dashed var(--accent-success)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px' }}>
                 <div>
-                  <strong style={{ color: 'var(--accent-success)' }}>1. Create your menu</strong>
-                  <p style={{ color: 'var(--text-muted)', marginTop: '6px' }}>This fresh offline terminal starts empty. Add the food and drinks you sell before opening your first account.</p>
+                  <strong style={{ color: 'var(--accent-success)' }}>{t.accounts.firstMenuTitle}</strong>
+                  <p style={{ color: 'var(--text-muted)', marginTop: '6px' }}>{t.accounts.firstMenuBody}</p>
                 </div>
-                <button onClick={() => setActiveTab('menu')} className="btn-pos" style={{ padding: '12px 18px' }}>Open Menu Setup</button>
+                <button onClick={() => setActiveTab('menu')} className="btn-pos" style={{ padding: '12px 18px' }}>{t.accounts.openMenu}</button>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
               <div>
-                <h1 style={{ fontSize: '2.5rem', marginBottom: '6px' }}>Table Account Settlement Console</h1>
+                <h1 style={{ fontSize: '2.5rem', marginBottom: '6px' }}>{t.accounts.title}</h1>
                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>
-                  Select an account initiated via waitstaff shared PIN tablets to process cash or card terminal checkouts.
+                  {t.accounts.subtitle}
                 </p>
               </div>
-              <span style={{ fontSize: '0.9rem', padding: '8px 16px', background: 'var(--glass-overlay)', borderRadius: '10px', color: 'var(--accent-success)', fontWeight: 700 }}>
-                ● Real-Time WebSocket Listener Active
-              </span>
+              {session?.token && (
+                <span style={{ fontSize: '0.9rem', padding: '8px 16px', background: 'var(--glass-overlay)', borderRadius: '10px', color: 'var(--accent-success)', fontWeight: 700 }}>
+                  {t.accounts.liveBadge}
+                </span>
+              )}
             </div>
 
             {/* CASHIER DASHBOARD (US-3.1 & US-3.2) */}
             <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
               <div className="glass-box" style={{ flex: 1, padding: '24px', background: 'linear-gradient(135deg, rgba(0, 255, 102, 0.05), transparent)' }}>
-                <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>Shift Total Sales</h3>
+                <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>{t.accounts.shiftSales}</h3>
                 <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-success)' }}>${shiftStats.totalSales.toFixed(2)}</div>
               </div>
               <div className="glass-box" style={{ flex: 2, padding: '24px' }}>
-                <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '16px', textTransform: 'uppercase' }}>Top Waiters (Shift)</h3>
+                <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '16px', textTransform: 'uppercase' }}>{t.accounts.topWaiters}</h3>
                 <div style={{ display: 'flex', gap: '16px', overflowX: 'auto' }}>
                   {shiftStats.topWaiters.length > 0 ? shiftStats.topWaiters.map((w, idx) => (
                     <div key={idx} style={{ background: 'var(--glass-overlay)', padding: '12px 20px', borderRadius: '10px', minWidth: '140px' }}>
                       <div style={{ fontWeight: 700 }}>#{idx + 1} {w.name}</div>
                       <div style={{ color: 'var(--accent-success)', marginTop: '4px' }}>${w.sales.toFixed(2)}</div>
                     </div>
-                  )) : <span style={{ color: 'var(--text-muted)' }}>No settled orders yet.</span>}
+                  )) : <span style={{ color: 'var(--text-muted)' }}>{t.accounts.noSettled}</span>}
                 </div>
               </div>
             </div>
@@ -607,17 +596,17 @@ export default function App() {
               {/* TRANSACTION HISTORY (US-4.4) */}
               {transactionHistory.length > 0 && (
                 <div style={{ marginBottom: '32px' }}>
-                  <h3 style={{ fontSize: '1.2rem', color: 'var(--text-main)', marginBottom: '16px' }}>Shift Transaction History</h3>
+                  <h3 style={{ fontSize: '1.2rem', color: 'var(--text-main)', marginBottom: '16px' }}>{t.accounts.history}</h3>
                   <div className="glass-box" style={{ padding: '0', overflow: 'hidden' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                       <thead style={{ background: 'var(--glass-overlay)', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase' }}>
                         <tr>
-                          <th style={{ padding: '16px' }}>Time</th>
-                          <th style={{ padding: '16px' }}>Table/Order</th>
-                          <th style={{ padding: '16px' }}>Server</th>
-                          <th style={{ padding: '16px' }}>Method</th>
-                          <th style={{ padding: '16px', textAlign: 'right' }}>Amount</th>
-                          <th style={{ padding: '16px', textAlign: 'right' }}>Action</th>
+                          <th style={{ padding: '16px' }}>{t.accounts.colTime}</th>
+                          <th style={{ padding: '16px' }}>{t.accounts.colTable}</th>
+                          <th style={{ padding: '16px' }}>{t.accounts.colServer}</th>
+                          <th style={{ padding: '16px' }}>{t.accounts.colMethod}</th>
+                          <th style={{ padding: '16px', textAlign: 'right' }}>{t.accounts.colAmount}</th>
+                          <th style={{ padding: '16px', textAlign: 'right' }}>{t.accounts.colAction}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -633,8 +622,8 @@ export default function App() {
                               </td>
                               <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>${txn.total.toFixed(2)}</td>
                               <td style={{ padding: '16px', textAlign: 'right' }}>
-                                {txn.status === 'REFUNDED' ? <span style={{ color: '#ff4444', fontSize: '0.8rem' }}>REFUNDED</span> : 
-                                <button onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5, border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff4444' }}>Void</button>}
+                                {txn.status === 'REFUNDED' ? <span style={{ color: '#ff4444', fontSize: '0.8rem' }}>{t.accounts.refunded}</span> : 
+                                <button onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5, border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff4444' }}>{t.accounts.void}</button>}
                               </td>
                             </tr>
                         ))}
@@ -653,20 +642,20 @@ export default function App() {
                   return (
                     <div key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box" style={{ cursor: 'pointer', padding: '24px', borderTop: '4px solid var(--primary)', transition: 'transform 0.1s' }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'} onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}>
                       <h3 style={{ fontSize: '1.4rem', marginBottom: '4px' }}>{staffName}</h3>
-                      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>Role: Floor Staff</p>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t.accounts.floorStaff}</p>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>{staffOrders.length} active orders</span>
+                        <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>{format(t.accounts.activeOrders, { count: staffOrders.length })}</span>
                         <strong style={{ color: 'var(--accent-success)', fontSize: '1.2rem' }}>${total.toFixed(2)}</strong>
                       </div>
                     </div>
                   );
                 })}
-                {accounts.length === 0 && <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No active orders on the floor.</div>}
+                {accounts.length === 0 && <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>{t.accounts.noFloorOrders}</div>}
               </div>
             ) : (
               <>
                 {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && selectedStaffForOrders && (
-                  <button onClick={() => setSelectedStaffForOrders(null)} className="btn-secondary" style={{ marginBottom: '24px', padding: '8px 16px' }}>← Back to Staff Grid</button>
+                  <button onClick={() => setSelectedStaffForOrders(null)} className="btn-secondary" style={{ marginBottom: '24px', padding: '8px 16px' }}>{t.accounts.back}</button>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '26px' }}>
                   {(['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) ? accounts.filter(a => a.server === selectedStaffForOrders) : accounts.filter(a => a.server === session?.name)).map((acc) => (
@@ -682,20 +671,20 @@ export default function App() {
                         </div>
 
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
-                          Assigned Waitstaff: <strong style={{ color: 'var(--text-main)' }}>{acc.server}</strong>
+                          {t.accounts.assigned}: <strong style={{ color: 'var(--text-main)' }}>{acc.server}</strong>
                         </div>
 
                         <div style={{ background: 'var(--bg-input)', padding: '14px', borderRadius: '12px', marginBottom: '20px' }}>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, display: 'block', marginBottom: '8px' }}>Line Item Orders</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, display: 'block', marginBottom: '8px' }}>{t.accounts.lineItems}</span>
                           <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.92rem', color: '#ddd' }}>
                             {acc.items.map((i, idx) => (
                               <li key={idx} style={{ padding: '6px 10px', borderRadius: '6px', background: 'var(--glass-overlay)', transition: 'background 0.2s', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', flex: 1 }}>▪ {i}</span>
                                 <div style={{ display: 'flex', gap: '8px' }}>
-                                  <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '2px 8px', background: 'rgba(0,255,102,0.1)', borderRadius: '4px' }}>+ MOD</span>
+                                  <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '2px 8px', background: 'rgba(0,255,102,0.1)', borderRadius: '4px' }}>{t.accounts.note}</span>
                                   <span onClick={(e) => {
                                     e.stopPropagation();
-                                    if (!session?.offline) return alert('Cloud sync does not support removing items yet.');
+                                    if (!session?.offline) return alert(t.alerts.noCloudRemove);
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
                                     setAccounts(accounts.map(a => a.id === acc.id ? { ...a, items: updatedItems } : a));
@@ -705,38 +694,38 @@ export default function App() {
                             ))}
                           </ul>
                           <button onClick={() => handleAdjustTotal(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', fontSize: '0.8rem', padding: '8px', border: '1px dashed var(--border-glass)' }}>
-                            + Adjust Total / Apply Discount
+                            {t.accounts.adjust}
                           </button>
                         </div>
                       </div>
 
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '20px', paddingTop: '14px', borderTop: '1px solid var(--glass-overlay-hover)' }}>
-                          <span style={{ color: 'var(--text-muted)' }}>Amount Due (No Tip Included):</span>
+                          <span style={{ color: 'var(--text-muted)' }}>{t.accounts.due}</span>
                           <span style={{ fontSize: '2.2rem', fontWeight: 800, fontFamily: 'Outfit', color: 'var(--text-main)' }}>${acc.total.toFixed(2)}</span>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', background: '#00cc52', color: '#000', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
-                            💵 Cash Settle
+                            {t.accounts.cash}
                           </button>
                           <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CARD')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
-                            💳 Card Terminal
+                            {t.accounts.card}
                           </button>
                         </div>
                         <button disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', opacity: can('TRANSFER_ORDER') ? 1 : 0.5 }}>
-                          <ArrowLeftRight size={14} /> Transfer Table Account
+                          <ArrowLeftRight size={14} /> {t.accounts.transfer}
                         </button>
                         {session?.token && can('REVERSE_ORDER') && (
                           <button onClick={() => voidAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', color: 'var(--accent-error)' }}>
-                            Void Order
+                            {t.accounts.voidOrder}
                           </button>
                         )}
                       </div>
                     </div>
                   ))}
                   {((['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) ? accounts.filter(a => a.server === selectedStaffForOrders) : accounts.filter(a => a.server === session?.name)).length === 0) && (
-                    <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>You have no active orders.</div>
+                    <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>{t.accounts.noOwnOrders}</div>
                   )}
                 </div>
               </>
@@ -746,16 +735,16 @@ export default function App() {
 
         {activeTab === 'menu' && session?.offline && session?.role === 'ADMIN' && (
           <div className="glass-box" style={{ maxWidth: '900px', margin: '0 auto', padding: '36px' }}>
-            <h1 style={{ marginBottom: '8px' }}>Offline Menu Setup</h1>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>Add only the items this business sells. They remain local until you explicitly sync them.</p>
+            <h1 style={{ marginBottom: '8px' }}>{t.menuSetup.title}</h1>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>{t.menuSetup.body}</p>
             <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-              <button onClick={() => setIsIngredient(false)} className={!isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>Menu Item</button>
-              <button onClick={() => setIsIngredient(true)} className={isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>Ingredient</button>
+              <button onClick={() => setIsIngredient(false)} className={!isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>{t.menuSetup.item}</button>
+              <button onClick={() => setIsIngredient(true)} className={isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>{t.menuSetup.ingredient}</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: '10px', marginBottom: '24px' }}>
-              <input value={menuName} onChange={event => setMenuName(event.target.value)} placeholder={isIngredient ? 'Ingredient name' : 'Item name'} style={menuInputStyle} />
-              <input value={menuCategory} onChange={event => setMenuCategory(event.target.value)} placeholder="Category" style={menuInputStyle} />
-              <input type="number" min="0" step="0.01" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder={isIngredient ? 'Cost (optional)' : 'Price'} style={menuInputStyle} />
+              <input value={menuName} onChange={event => setMenuName(event.target.value)} placeholder={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} aria-label={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} style={menuInputStyle} />
+              <input value={menuCategory} onChange={event => setMenuCategory(event.target.value)} placeholder={t.menuSetup.category} aria-label={t.menuSetup.category} style={menuInputStyle} />
+              <input type="number" min="0" step="0.01" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder={isIngredient ? t.menuSetup.cost : t.menuSetup.price} aria-label={isIngredient ? t.menuSetup.cost : t.menuSetup.price} style={menuInputStyle} />
               <button onClick={() => {
                 try {
                   // ponytail: minimal type forwarding
@@ -766,16 +755,16 @@ export default function App() {
                 } catch (error) {
                   setConnectionError(error.message);
                 }
-              }} className="btn-pos" style={{ padding: '12px 18px' }}>Add {isIngredient ? 'Ingredient' : 'item'}</button>
+              }} className="btn-pos" style={{ padding: '12px 18px' }}>{isIngredient ? t.menuSetup.addIngredient : t.menuSetup.addItem}</button>
             </div>
             {menuItems.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', border: '1px dashed rgba(255,255,255,.2)', borderRadius: '12px', color: 'var(--text-muted)' }}>
-                No menu items yet. Add your first product above.
+                {t.menuSetup.empty}
               </div>
             ) : menuItems.map(item => (
               <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-                <span><strong>{item.name}</strong> · {item.category} · ${Number(item.price).toFixed(2)} {item.type === 'INGREDIENT' && <span style={{color: '#ffb800'}}>[INGREDIENT]</span>}</span>
-                <button onClick={() => setMenuItems(removeLocalMenuItem(item.id))} className="btn-secondary">Remove</button>
+                <span><strong>{item.name}</strong> · {item.category} · ${Number(item.price).toFixed(2)} {item.type === 'INGREDIENT' && <span style={{color: '#ffb800'}}>{t.menuSetup.ingredientTag}</span>}</span>
+                <button onClick={() => setMenuItems(removeLocalMenuItem(item.id))} className="btn-secondary">{t.menuSetup.remove}</button>
               </div>
             ))}
           </div>
@@ -786,36 +775,36 @@ export default function App() {
           <div style={{ maxWidth: '960px', margin: '0 auto' }}>
             <div style={{ textAlign: 'center', marginBottom: '40px' }}>
               <span style={{ fontSize: '0.8rem', color: 'var(--accent-success)', fontWeight: 800, textTransform: 'uppercase', background: 'rgba(0, 255, 102, 0.15)', padding: '4px 14px', borderRadius: '999px', display: 'inline-block', marginBottom: '14px' }}>
-                Shift Cashout & Digital Audit Exporting
+                {t.zreport.badge}
               </span>
-              <h1 style={{ fontSize: '3rem', marginBottom: '12px' }}>El Corte de Caja (Z-Report)</h1>
+              <h1 style={{ fontSize: '3rem', marginBottom: '12px' }}>{t.zreport.title}</h1>
               <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', maxWidth: '680px', margin: '0 auto' }}>
-                Compile settled shift revenue, separate cash vs. card balances, and calculate waiter tip pools from authenticated MerchantGo orders.
+                {t.zreport.body}
               </p>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '26px', marginBottom: '40px' }}>
               <div className="glass-box" style={{ borderTop: '4px solid var(--primary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
-                  <h3 style={{ fontSize: '1.5rem', marginBottom: '12px' }}>General Shift Cashout ("Corte General")</h3>
+                  <h3 style={{ fontSize: '1.5rem', marginBottom: '12px' }}>{t.zreport.generalTitle}</h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '24px', lineHeight: 1.5 }}>
-                    Closes out all server PIN accounts across the floor, locks the active shift timestamp, and generates the consolidated enterprise Z-Report ticket.
+                    {t.zreport.generalBody}
                   </p>
                 </div>
                 <button disabled={!can('GENERAL_CASHOUT')} onClick={() => executeCorte('GENERAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', opacity: can('GENERAL_CASHOUT') ? 1 : 0.5 }}>
-                  {can('GENERAL_CASHOUT') ? 'Execute General Corte →' : 'Enterprise Admin Required'}
+                  {can('GENERAL_CASHOUT') ? t.zreport.generalRun : t.zreport.generalLocked}
                 </button>
               </div>
 
               <div className="glass-box" style={{ borderTop: '4px solid var(--accent-success)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
-                  <h3 style={{ fontSize: '1.5rem', marginBottom: '12px' }}>Individual Server Cashout</h3>
+                  <h3 style={{ fontSize: '1.5rem', marginBottom: '12px' }}>{t.zreport.individualTitle}</h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '24px', lineHeight: 1.5 }}>
-                    Reconciles assigned accounts for a single waiter or bartender concluding their shift early without interrupting general bar operations.
+                    {t.zreport.individualBody}
                   </p>
                 </div>
                 <button disabled={!can('INDIVIDUAL_CASHOUT')} onClick={() => executeCorte('INDIVIDUAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', background: '#00cc52', color: '#000' }}>
-                  Execute Server Reconcile →
+                  {t.zreport.individualRun}
                 </button>
               </div>
             </div>
@@ -825,31 +814,31 @@ export default function App() {
               <div className="glass-box print-area" style={{ border: '2px solid var(--accent-success)', background: 'var(--bg-card)', padding: '36px', animation: 'fadeIn 0.4s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px dashed rgba(255,255,255,0.2)', paddingBottom: '18px', marginBottom: '22px' }}>
                   <div>
-                    <span style={{ color: 'var(--accent-success)', fontWeight: 800, fontSize: '0.85rem', display: 'block' }}>✔ Z-REPORT TICKET #{lastZReport.id} GENERATED</span>
+                    <span style={{ color: 'var(--accent-success)', fontWeight: 800, fontSize: '0.85rem', display: 'block' }}>{format(t.zreport.ticket, { id: lastZReport.id })}</span>
                     <h3 style={{ fontSize: '1.8rem' }}>{lastZReport.type}</h3>
                   </div>
                   <button onClick={handlePrintTicket} className="btn-secondary no-print" style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--accent-success)', color: '#000', fontWeight: 800 }}>
-                    <Printer size={16} /> Print or save as PDF
+                    <Printer size={16} /> {t.zreport.print}
                   </button>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Gross Revenue</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.gross}</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.gross_sales}</strong>
                   </div>
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Cash Collected</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.cash}</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--accent-success)' }}>{lastZReport.cash_collected}</strong>
                   </div>
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>Card Terminal</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.card}</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.card_settled}</strong>
                   </div>
                 </div>
 
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '10px' }}>
-                  <span>Timestamp: <strong>{lastZReport.time}</strong></span>
+                  <span>{t.zreport.timestamp}: <strong>{lastZReport.time}</strong></span>
                   <span style={{ color: 'var(--accent-success)', fontWeight: 700 }}>● {lastZReport.status}</span>
                 </div>
               </div>
@@ -861,7 +850,7 @@ export default function App() {
       </main>
 
       <footer style={{ borderTop: '1px solid var(--border-glass)', padding: '20px 24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', backgroundColor: '#07080b' }}>
-        © 2026 MerchantGo Electron Desktop Terminal • Authenticated tenant and branch scope enforced by the API
+        {t.header.footer}
       </footer>
 
       {activeDesktopMod && (
@@ -884,9 +873,9 @@ export default function App() {
       {shiftModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.85)', display: 'grid', placeItems: 'center' }}>
           <div className="glass-panel" style={{ width: '420px', padding: '32px' }}>
-            <h2 style={{ marginBottom: '8px' }}>{localShift ? 'Active staff shift' : 'Start staff shift'}</h2>
+            <h2 style={{ marginBottom: '8px' }}>{localShift ? t.shift.active : t.shift.start}</h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '18px' }}>
-              {localShift ? `Started ${new Date(localShift.openedAt).toLocaleString()}. Generate a Z-report to end it.` : 'Enter your local staff PIN.'}
+              {localShift ? format(t.shift.started, { time: new Date(localShift.openedAt).toLocaleString() }) : t.shift.enterPin}
             </p>
             {!localShift && <input autoFocus type="password" inputMode="numeric" value={shiftPin} onChange={async event => {
                 const newPin = event.target.value.replace(/\D/g, '').slice(0, 4);
@@ -914,10 +903,10 @@ export default function App() {
               } catch (error) {
                 setShiftError(error.message);
               }
-            }} placeholder="Staff PIN" style={{ width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'rgba(0,0,0,.4)', color: 'var(--text-main)', marginBottom: '12px' }} />}
+            }} placeholder={t.shift.pin} aria-label={t.shift.pin} style={{ width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'rgba(0,0,0,.4)', color: 'var(--text-main)', marginBottom: '12px' }} />}
             {shiftError && <p style={{ color: 'var(--accent-error)', marginBottom: '12px' }}>{shiftError}</p>}
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button onClick={() => { setShiftModalOpen(false); setShiftError(''); }} className="btn-secondary" style={{ flex: 1, padding: '12px' }}>Close</button>
+              <button onClick={() => { setShiftModalOpen(false); setShiftError(''); }} className="btn-secondary" style={{ flex: 1, padding: '12px' }}>{t.shift.close}</button>
               {!localShift && <button onClick={async () => {
                 try {
                   const next = await startLocalShift(shiftPin);
@@ -928,7 +917,7 @@ export default function App() {
                 } catch (error) {
                   setShiftError(error.message);
                 }
-              }} className="btn-pos" style={{ flex: 2, padding: '12px' }}>Start shift</button>}
+              }} className="btn-pos" style={{ flex: 2, padding: '12px' }}>{t.shift.startButton}</button>}
             </div>
           </div>
         </div>

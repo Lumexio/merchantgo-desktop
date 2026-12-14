@@ -100,3 +100,26 @@ describe('MerchantGo Desktop Application Smoke & Core Logic', () => {
     expect(html).not.toContain('Open Drawer');
   });
 });
+
+describe('Phase 2 order integrity', () => {
+  it('builds express sales with a fixed id and menu lines for server pricing', async () => {
+    const { expressOrderPayload } = await import('../src/api/kdsService.js');
+    const items = [{ id: 'burger', name: 'Burger', price: 12.5, qty: 2 }];
+    const first = expressOrderPayload(items, 25);
+    expect(first).toMatchObject({ table: 'Express Counter', total: 25, items: ['Burger x2'], lines: [{ menu_item_id: 'burger', qty: 2 }] });
+    expect(first.id).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    expect(expressOrderPayload(items, 25).id).not.toBe(first.id);
+  });
+
+  it('voids with a reason and reads server menu ids', async () => {
+    const { voidCloudOrder, fetchMenuItems } = await import('../src/api/kdsService.js');
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: [{ $id: 'm1', name: 'Tea', price: '2.5' }] } }) });
+    global.fetch = fetchMock;
+
+    await voidCloudOrder('t', 'ord 1', 'Customer left');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.merchantgo.store/api/v1/orders/ord%201/void');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ reason: 'Customer left' });
+
+    expect(await fetchMenuItems('t')).toEqual([{ $id: 'm1', id: 'm1', name: 'Tea', price: 2.5 }]);
+  });
+});

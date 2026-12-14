@@ -5,6 +5,9 @@ import {
   authenticatePin,
   executeCashout,
   fetchActiveOrders,
+  fetchMenuItems,
+  expressOrderPayload,
+  voidCloudOrder,
   flushDesktopQueue,
   enqueueDesktopOperation,
   loginMerchantGoAccount,
@@ -171,9 +174,16 @@ export default function App() {
       return;
     }
     if (!session?.token) return;
-    fetchActiveOrders(session.token)
+    if (session.plan && session.plan !== 'FREE') {
+      fetchMenuItems(session.token).then(setMenuItems).catch(error => setConnectionError(error.message));
+    }
+    const refresh = () => fetchActiveOrders(session.token)
       .then(cloudOrders => setAccounts(cloudOrders))
       .catch(error => setConnectionError(error.message));
+    refresh();
+    // Picks up waiter orders, voids and transfers made on other devices.
+    const interval = setInterval(refresh, 10000);
+    return () => clearInterval(interval);
   }, [session]);
 
   useEffect(() => {
@@ -319,6 +329,17 @@ export default function App() {
         }
       }
           } catch (error) {
+      setConnectionError(error.message);
+    }
+  };
+
+  const voidAccount = async (id) => {
+    const reason = window.prompt('Why is this order being voided?')?.trim();
+    if (!reason) return;
+    try {
+      await voidCloudOrder(session.token, id, reason);
+      setAccounts(accounts.filter(account => account.id !== id));
+    } catch (error) {
       setConnectionError(error.message);
     }
   };
@@ -523,11 +544,7 @@ export default function App() {
                   setKdsWarning(true);
                   setTimeout(() => setKdsWarning(false), 6000);
                 } else if (session?.token) {
-                  const payload = {
-                    table: 'Express Counter',
-                    total,
-                    items: items.map(i => `${i.name} x${i.qty}`),
-                  };
+                  const payload = expressOrderPayload(items, total);
                   try {
                     await settleCloudOrder(session.token, payload, method);
                   } catch (e) {
@@ -710,6 +727,11 @@ export default function App() {
                         <button disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', opacity: can('TRANSFER_ORDER') ? 1 : 0.5 }}>
                           <ArrowLeftRight size={14} /> Transfer Table Account
                         </button>
+                        {session?.token && can('REVERSE_ORDER') && (
+                          <button onClick={() => voidAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', color: 'var(--accent-error)' }}>
+                            Void Order
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

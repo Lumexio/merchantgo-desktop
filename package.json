@@ -12,7 +12,7 @@
   "repository": "https://github.com/Lumexio/merchantgo-desktop.git",
   "build": {
     "appId": "com.merchantgo.desktop",
-    "productName": "MerchantGo KDS",
+    "productName": "MerchantGo",
     "publish": [
       "github"
     ],

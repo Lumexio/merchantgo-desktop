@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import App from '../src/App.jsx';
-import { settleCloudOrder } from '../src/api/kdsService.js';
+import { authenticatePin, settleCloudOrder } from '../src/api/kdsService.js';
 import {
   createLocalAdmin,
   createLocalOrder,
@@ -86,5 +86,17 @@ describe('MerchantGo Desktop Application Smoke & Core Logic', () => {
     settleLocalOrder(order.id, 'CASH');
     openOrders = listLocalOrders();
     expect(openOrders.some(o => o.id === order.id)).toBe(false);
+  });
+  it('signs staff in with the station code and PIN, and remembers the station code', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { token: 'staff.x' } }) });
+    global.fetch = fetchMock;
+    await authenticatePin('ABCD2345', '1234');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ stationCode: 'ABCD2345', pin: '1234' });
+
+    localStorage.setItem('merchantgo.desktop.stationCode', 'WXYZ6789');
+    const html = renderToString(React.createElement(App));
+    expect(html).toContain('Station code');
+    expect(html).toContain('WXYZ6789');
+    expect(html).not.toContain('Open Drawer');
   });
 });

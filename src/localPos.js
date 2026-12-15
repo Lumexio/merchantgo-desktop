@@ -1,4 +1,5 @@
 import { format, strings } from './i18n.jsx';
+import { money } from './money';
 const PREFIX = 'merchantgo.desktop.local.';
 const CONFIG_KEY = `${PREFIX}config`;
 const SHIFT_KEY = `${PREFIX}active-shift`;
@@ -330,9 +331,9 @@ export function closeLocalShift() {
     cash: shiftOrders.filter(order => order.paymentMethod === 'CASH').reduce((sum, order) => sum + order.total, 0),
     card: shiftOrders.filter(order => order.paymentMethod === 'CARD').reduce((sum, order) => sum + order.total, 0),
     orderCount: shiftOrders.length,
-    gross_sales: `$${gross.toFixed(2)}`,
-    cash_collected: `$${shiftOrders.filter(order => order.paymentMethod === 'CASH').reduce((sum, order) => sum + order.total, 0).toFixed(2)}`,
-    card_settled: `$${shiftOrders.filter(order => order.paymentMethod === 'CARD').reduce((sum, order) => sum + order.total, 0).toFixed(2)}`,
+    gross_sales: money(gross),
+    cash_collected: money(shiftOrders.filter(order => order.paymentMethod === 'CASH').reduce((sum, order) => sum + order.total, 0)),
+    card_settled: money(shiftOrders.filter(order => order.paymentMethod === 'CARD').reduce((sum, order) => sum + order.total, 0)),
     status: 'SHIFT CLOSED',
   };
   write(ORDERS_KEY, orders.map(order => order.shiftId === shift.id ? { ...order, closedShiftId: shift.id } : order));

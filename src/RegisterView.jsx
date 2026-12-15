@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { money } from './money';
 import { format, useI18n } from './i18n.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
@@ -40,7 +41,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           >
             <div style={{ fontWeight: 800, marginBottom: '8px' }}>{item.name}</div>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>{item.category}</div>
-            <div style={{ color: 'var(--accent-success)', fontWeight: 800 }}>${Number(item.price).toFixed(2)}</div>
+            <div style={{ color: 'var(--accent-success)', fontWeight: 800 }}>{money(Number(item.price))}</div>
           </div>
         ))}
         {menuItems.length === 0 && (
@@ -57,7 +58,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           {cart.map(item => (
             <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderBottom: '1px solid var(--border-glass)' }}>
               <span>{item.qty}x {item.name}</span>
-              <strong>${(Number(item.price) * item.qty).toFixed(2)}</strong>
+              <strong>{money((Number(item.price) * item.qty))}</strong>
             </div>
           ))}
           {cart.length === 0 && <div style={{ color: 'var(--text-muted)', marginTop: '20px' }}>{t.register.emptyCart}</div>}
@@ -66,7 +67,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
         <div style={{ padding: '20px', background: 'var(--bg-input)', borderRadius: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.4rem', fontWeight: 800, marginBottom: '16px' }}>
             <span>{t.register.total}</span>
-            <span>${cartTotal.toFixed(2)}</span>
+            <span>{money(cartTotal)}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '16px' }}>
@@ -82,7 +83,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           </div>
           {cashTendered !== null && cashTendered >= cartTotal && (
              <div style={{ color: 'var(--accent-success)', marginBottom: '16px', fontWeight: 700 }}>
-               {format(t.register.change, { amount: `$${(cashTendered - cartTotal).toFixed(2)}` })}
+               {format(t.register.change, { amount: money((cashTendered - cartTotal)) })}
              </div>
           )}
 

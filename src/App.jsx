@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { money, setCurrency } from './money';
 import { Printer, ArrowLeftRight } from 'lucide-react';
 import './index.css';
 import {
@@ -112,6 +113,8 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [session, setSession] = useState(null);
+  // Every money() call below uses the signed-in restaurant's currency (or the offline register's).
+  setCurrency(session?.settings?.currency);
   const [connectionError, setConnectionError] = useState(null);
   const [kdsWarning, setKdsWarning] = useState(false);
   
@@ -228,9 +231,9 @@ export default function App() {
           id: `Z-${Date.now().toString(36).toUpperCase()}`,
           type: report.type,
           time: report.generated_at,
-          gross_sales: `$${report.gross_revenue.toFixed(2)}`,
-          cash_collected: `$${report.payment_breakdown.cash.toFixed(2)}`,
-          card_settled: `$${report.payment_breakdown.card.toFixed(2)}`,
+          gross_sales: money(report.gross_revenue),
+          cash_collected: money(report.payment_breakdown.cash),
+          card_settled: money(report.payment_breakdown.card),
           status: report.status,
         });
       } catch (error) {
@@ -281,7 +284,7 @@ export default function App() {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let amountStr = window.prompt(format(t.alerts.settlePrompt, { table: targetAccount.table, total: `$${targetAccount.total.toFixed(2)}` }), targetAccount.total.toFixed(2));
+    let amountStr = window.prompt(format(t.alerts.settlePrompt, { table: targetAccount.table, total: money(targetAccount.total) }), targetAccount.total.toFixed(2));
     if (amountStr === null) return;
     const amount = Number(amountStr);
     if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return alert(t.alerts.invalidAmount);
@@ -290,7 +293,7 @@ export default function App() {
     // ponytail: The Human Webhook pattern. Instead of building complex infrastructure, we pause execution
     // and force the cashier to visually verify the terminal screen before wiping the order from the system.
     if (method === 'CARD') {
-      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: `$${amount.toFixed(2)}` }));
+      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: money(amount) }));
       if (!approved) return;
     }
     
@@ -342,14 +345,14 @@ export default function App() {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let newTotalStr = window.prompt(format(t.alerts.adjustPrompt, { table: targetAccount.table, total: `$${targetAccount.total.toFixed(2)}` }), targetAccount.total.toFixed(2));
+    let newTotalStr = window.prompt(format(t.alerts.adjustPrompt, { table: targetAccount.table, total: money(targetAccount.total) }), targetAccount.total.toFixed(2));
     if (newTotalStr === null) return;
     const newTotal = Number(newTotalStr);
     if (isNaN(newTotal) || newTotal < 0) return alert(t.alerts.invalidAmount);
     
     if (session?.offline) {
       // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt.
-      const updatedItems = [...targetAccount.items, `[MANUAL ADJUSTMENT: $${newTotal.toFixed(2)}]`];
+      const updatedItems = [...targetAccount.items, `[MANUAL ADJUSTMENT: ${money(newTotal)}]`];
       updateLocalOrder(id, updatedItems, newTotal);
       setAccounts(accounts.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
     } else {
@@ -540,7 +543,7 @@ export default function App() {
                     } else throw e;
                   }
                 }
-                if (method !== 'CASH') alert(format(t.alerts.cardDone, { total: `$${total.toFixed(2)}` }));
+                if (method !== 'CASH') alert(format(t.alerts.cardDone, { total: money(total) }));
               } catch (e) {
                 alert(e.message);
               }
@@ -578,7 +581,7 @@ export default function App() {
             <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
               <div className="glass-box" style={{ flex: 1, padding: '24px', background: 'linear-gradient(135deg, rgba(0, 255, 102, 0.05), transparent)' }}>
                 <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>{t.accounts.shiftSales}</h3>
-                <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-success)' }}>${shiftStats.totalSales.toFixed(2)}</div>
+                <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-success)' }}>{money(shiftStats.totalSales)}</div>
               </div>
               <div className="glass-box" style={{ flex: 2, padding: '24px' }}>
                 <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '16px', textTransform: 'uppercase' }}>{t.accounts.topWaiters}</h3>
@@ -586,7 +589,7 @@ export default function App() {
                   {shiftStats.topWaiters.length > 0 ? shiftStats.topWaiters.map((w, idx) => (
                     <div key={idx} style={{ background: 'var(--glass-overlay)', padding: '12px 20px', borderRadius: '10px', minWidth: '140px' }}>
                       <div style={{ fontWeight: 700 }}>#{idx + 1} {w.name}</div>
-                      <div style={{ color: 'var(--accent-success)', marginTop: '4px' }}>${w.sales.toFixed(2)}</div>
+                      <div style={{ color: 'var(--accent-success)', marginTop: '4px' }}>{money(w.sales)}</div>
                     </div>
                   )) : <span style={{ color: 'var(--text-muted)' }}>{t.accounts.noSettled}</span>}
                 </div>
@@ -620,7 +623,7 @@ export default function App() {
                                   {txn.paymentMethod}
                                 </span>
                               </td>
-                              <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>${txn.total.toFixed(2)}</td>
+                              <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>{money(txn.total)}</td>
                               <td style={{ padding: '16px', textAlign: 'right' }}>
                                 {txn.status === 'REFUNDED' ? <span style={{ color: '#ff4444', fontSize: '0.8rem' }}>{t.accounts.refunded}</span> : 
                                 <button onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5, border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff4444' }}>{t.accounts.void}</button>}
@@ -645,7 +648,7 @@ export default function App() {
                       <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t.accounts.floorStaff}</p>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>{format(t.accounts.activeOrders, { count: staffOrders.length })}</span>
-                        <strong style={{ color: 'var(--accent-success)', fontSize: '1.2rem' }}>${total.toFixed(2)}</strong>
+                        <strong style={{ color: 'var(--accent-success)', fontSize: '1.2rem' }}>{money(total)}</strong>
                       </div>
                     </div>
                   );
@@ -702,7 +705,7 @@ export default function App() {
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '20px', paddingTop: '14px', borderTop: '1px solid var(--glass-overlay-hover)' }}>
                           <span style={{ color: 'var(--text-muted)' }}>{t.accounts.due}</span>
-                          <span style={{ fontSize: '2.2rem', fontWeight: 800, fontFamily: 'Outfit', color: 'var(--text-main)' }}>${acc.total.toFixed(2)}</span>
+                          <span style={{ fontSize: '2.2rem', fontWeight: 800, fontFamily: 'Outfit', color: 'var(--text-main)' }}>{money(acc.total)}</span>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -763,7 +766,7 @@ export default function App() {
               </div>
             ) : menuItems.map(item => (
               <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-                <span><strong>{item.name}</strong> · {item.category} · ${Number(item.price).toFixed(2)} {item.type === 'INGREDIENT' && <span style={{color: '#ffb800'}}>{t.menuSetup.ingredientTag}</span>}</span>
+                <span><strong>{item.name}</strong> · {item.category} · {money(Number(item.price))} {item.type === 'INGREDIENT' && <span style={{color: '#ffb800'}}>{t.menuSetup.ingredientTag}</span>}</span>
                 <button onClick={() => setMenuItems(removeLocalMenuItem(item.id))} className="btn-secondary">{t.menuSetup.remove}</button>
               </div>
             ))}

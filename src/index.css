@@ -8,6 +8,8 @@
   --glass-overlay-hover: rgba(255, 255, 255, 0.1);
   --bg-input: rgba(0, 0, 0, 0.4);
   --primary: #ff6b00;
+  /* Text on primary buttons: light text measured 2.57:1 on #ff6b00; this is 7.36:1 there and ~8:1 on #00a8ff. */
+  --on-primary: #0b0b0f;
   --primary-hover: #ff852e;
   --accent-error: #ff8585;
   --accent-success: #00ff66;
@@ -98,7 +100,7 @@ h1, h2, h3, h4 {
   justify-content: center;
   gap: 8px;
   background: var(--primary);
-  color: var(--text-main);
+  color: var(--on-primary);
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
   padding: 12px 24px;

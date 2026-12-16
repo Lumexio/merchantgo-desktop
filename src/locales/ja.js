@@ -38,6 +38,7 @@ export default {
     footer: '© 2026 MerchantGo Desktop • 店舗と支店の範囲はAPIで制御されています',
   },
   alerts: {
+    tipPrompt: "チップ（任意）、{total} に追加:",
     unsynced: '同期されていないオフラインの注文があります。閉じる前にオンラインにしてください。',
     cashoutQueued: 'ネットワークエラーです。レジ締めはキューに入り、バックグラウンドで同期されます。',
     shiftClosed: '{id}を作成しました。シフトを締めたので端末をロックします。',
@@ -104,6 +105,8 @@ export default {
     ingredientTag: '［材料］',
   },
   zreport: {
+    discounts: "割引",
+    tips: "チップ",
     badge: 'シフトの締めと監査',
     title: 'レジ締め（Zレポート）',
     body: 'シフトの会計済み売上を合計し、現金とカードに分けて集計します。',
@@ -132,6 +135,8 @@ export default {
   },
   note: { title: 'キッチンへのメモ', label: 'キッチンへのメモ（アレルギー、玉ねぎ抜きなど）', cancel: 'キャンセル', save: '保存' },
   register: {
+    tip: "チップ",
+    due: "チップ込み合計:",
     tax: "税:",
     emptyMenu: 'メニューが空です。先にメニュータブで品目を追加してください。',
     currentOrder: '現在の注文',
@@ -141,7 +146,8 @@ export default {
     recordCard: '💳 カード払いを記録',
     cashPay: '💵 現金で支払う',
   },
-  receipt: { title: 'レシート', show: 'レシート', order: '注文', subtotal: '小計', tax: '税', total: '合計', taxIncluded: '内税', paidBy: '支払方法', cash: '現金', card: 'カード', thanks: 'ありがとうございました！', print: '印刷またはPDF保存', close: '完了' },
+  discount: { action: '割引', title: '割引', type: '種類', percent: 'パーセント', amount: '金額', value: '割引', reason: '理由', apply: '割引を適用', cancel: 'キャンセル' },
+  receipt: { discount: '割引', tip: 'チップ', totalPaid: 'お支払い合計', title: 'レシート', show: 'レシート', order: '注文', subtotal: '小計', tax: '税', total: '合計', taxIncluded: '内税', paidBy: '支払方法', cash: '現金', card: 'カード', thanks: 'ありがとうございました！', print: '印刷またはPDF保存', close: '完了' },
   setup: {
     title: "レジの設定",
     intro: "通貨を選び、いくつか商品を追加して販売を始めましょう。メニューはいつでも変更できます。",

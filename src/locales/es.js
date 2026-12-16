@@ -38,6 +38,7 @@ export default {
     footer: '© 2026 MerchantGo Escritorio • La API controla el acceso por negocio y sucursal',
   },
   alerts: {
+    tipPrompt: "Propina (opcional), además de {total}:",
     unsynced: 'Tienes pedidos sin sincronizar. Conéctate a internet antes de cerrar.',
     cashoutQueued: 'Error de red. El corte quedó en cola y se sincronizará en segundo plano.',
     shiftClosed: '{id} generado. El turno quedó cerrado y la terminal se bloqueará.',
@@ -104,6 +105,8 @@ export default {
     ingredientTag: '[INGREDIENTE]',
   },
   zreport: {
+    discounts: "Descuentos",
+    tips: "Propinas",
     badge: 'Cierre de turno y auditoría',
     title: 'Corte de caja (reporte Z)',
     body: 'Suma las ventas cobradas del turno y separa el efectivo de las tarjetas.',
@@ -132,6 +135,8 @@ export default {
   },
   note: { title: 'Nota para cocina', label: 'Nota para cocina (alergias, sin cebolla…)', cancel: 'Cancelar', save: 'Guardar' },
   register: {
+    tip: "Propina",
+    due: "Total con propina:",
     tax: "Impuestos:",
     emptyMenu: 'El menú está vacío. Agrega artículos primero en la pestaña Menú.',
     currentOrder: 'Pedido actual',
@@ -141,7 +146,8 @@ export default {
     recordCard: '💳 Registrar pago con tarjeta',
     cashPay: '💵 Pagar en efectivo',
   },
-  receipt: { title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
+  discount: { action: 'Descuento', title: 'Descuento', type: 'Tipo', percent: 'Porcentaje', amount: 'Monto', value: 'Descuento', reason: 'Motivo', apply: 'Aplicar descuento', cancel: 'Cancelar' },
+  receipt: { discount: 'Descuento', tip: 'Propina', totalPaid: 'Total pagado', title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
   setup: {
     title: "Configura tu caja",
     intro: "Elige tu moneda y agrega algunos productos para empezar a vender. Puedes cambiar el menú cuando quieras.",

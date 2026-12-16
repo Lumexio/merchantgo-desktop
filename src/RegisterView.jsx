@@ -6,6 +6,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
   const [cart, setCart] = useState([]);
   const [cashTendered, setCashTendered] = useState(null);
+  const [tip, setTip] = useState('');
   
 
   const addToCart = (item) => {
@@ -20,11 +21,16 @@ export default function RegisterView({ menuItems, session, onSettle }) {
   const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) * item.qty), 0);
   const { tax, total: cartTotal } = withTax(subtotal, session?.settings);
 
+  // Tips are recorded by the server apart from sales, so only cloud registers take them.
+  const tipAmount = session?.token ? Math.max(0, Math.round((Number(tip) || 0) * 100) / 100) : 0;
+  const due = cartTotal + tipAmount;
+
   const handlePay = (method) => {
     // ponytail: simple callback mapping to desktop's local/cloud API.
-    onSettle({ items: cart, total: cartTotal, tax, method });
+    onSettle({ items: cart, total: cartTotal, tax, tip: tipAmount, method });
     setCart([]);
     setCashTendered(null);
+    setTip('');
   };
 
   return (
@@ -77,6 +83,23 @@ export default function RegisterView({ menuItems, session, onSettle }) {
             <span>{money(cartTotal)}</span>
           </div>
 
+          {session?.token && (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1 }}>{t.register.tip}
+                <input type="number" min="0" step="any" value={tip} onChange={e => setTip(e.target.value)} style={{ flex: 1, minWidth: 0, padding: '10px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--glass-overlay)', color: 'var(--text-main)' }} />
+              </label>
+              {[10, 15, 20].map(percent => (
+                <button key={percent} type="button" onClick={() => setTip((Math.round(cartTotal * percent) / 100).toFixed(2))} className="btn-secondary" style={{ padding: '10px' }}>{percent}%</button>
+              ))}
+            </div>
+          )}
+          {tipAmount > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '16px' }}>
+              <span>{t.register.due}</span>
+              <span>{money(due)}</span>
+            </div>
+          )}
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '16px' }}>
              {[20, 50, 100].map(amt => (
                <button 
@@ -88,9 +111,9 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                </button>
              ))}
           </div>
-          {cashTendered !== null && cashTendered >= cartTotal && (
+          {cashTendered !== null && cashTendered >= due && (
              <div style={{ color: 'var(--accent-success)', marginBottom: '16px', fontWeight: 700 }}>
-               {format(t.register.change, { amount: money((cashTendered - cartTotal)) })}
+               {format(t.register.change, { amount: money((cashTendered - due)) })}
              </div>
           )}
 

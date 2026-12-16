@@ -14,6 +14,7 @@ import {
   loginMerchantGoAccount,
   settleCloudOrder,
   transferCloudOrder,
+  discountCloudOrder,
 } from './api/kdsService';
 import RegisterView from './RegisterView';
 import {
@@ -38,6 +39,7 @@ import {
 } from './localPos';
 import SetupWizard from './components/SetupWizard.jsx';
 import Receipt from './components/Receipt.jsx';
+import DiscountDialog from './components/DiscountDialog.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -132,6 +134,7 @@ export default function App() {
   const [shiftStats, setShiftStats] = useState(() => getLocalShiftStats());
   const [transactionHistory, setTransactionHistory] = useState([]);
   const [receipt, setReceipt] = useState(null);
+  const [discounting, setDiscounting] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [selectedStaffForOrders, setSelectedStaffForOrders] = useState(null);
   const [menuItems, setMenuItems] = useState(() => getLocalCatalog());
@@ -238,6 +241,8 @@ export default function App() {
           gross_sales: money(report.gross_revenue),
           cash_collected: money(report.payment_breakdown.cash),
           card_settled: money(report.payment_breakdown.card),
+          discounts: money(report.discounts?.total || 0),
+          tips: money(report.tips?.total || 0),
           status: report.status,
         });
       } catch (error) {
@@ -293,11 +298,18 @@ export default function App() {
     const amount = Number(amountStr);
     if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return alert(t.alerts.invalidAmount);
     const isPartial = amount < targetAccount.total;
+    let tip = 0;
+    if (session?.token && !isPartial) {
+      const tipStr = window.prompt(format(t.alerts.tipPrompt, { total: money(amount) }), '0');
+      if (tipStr === null) return;
+      tip = Math.round(Number(tipStr) * 100) / 100;
+      if (!Number.isFinite(tip) || tip < 0) return alert(t.alerts.invalidAmount);
+    }
 
     // ponytail: The Human Webhook pattern. Instead of building complex infrastructure, we pause execution
     // and force the cashier to visually verify the terminal screen before wiping the order from the system.
     if (method === 'CARD') {
-      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: money(amount) }));
+      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: money(amount + tip) }));
       if (!approved) return;
     }
     
@@ -305,9 +317,9 @@ export default function App() {
       if (session?.token) {
         if (isPartial) throw new Error(t.alerts.noPartial);
         let settled = null;
-        try { settled = (await settleCloudOrder(session.token, id, method))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method } }); else throw e; }
+        try { settled = (await settleCloudOrder(session.token, id, method, tip))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip } }); else throw e; }
         setAccounts(accounts.filter(account => account.id !== id));
-        setReceipt(settled || { id, items: targetAccount.items, total: targetAccount.total, payment_method: method, settled_at: new Date().toISOString() });
+        setReceipt(settled || { ...targetAccount, tip, payment_method: method, settled_at: new Date().toISOString() });
       }
       else if (session?.offline) {
         if (!localShift) throw new Error(t.alerts.startShiftFirst);
@@ -537,7 +549,7 @@ export default function App() {
           <RegisterView 
             menuItems={menuItems} 
             session={session}
-            onSettle={async ({ items, total, tax, method }) => {
+            onSettle={async ({ items, total, tax, tip, method }) => {
               try {
                 let settled = null;
                 if (session?.offline) {
@@ -551,14 +563,14 @@ export default function App() {
                 } else if (session?.token) {
                   const payload = expressOrderPayload(items, total);
                   try {
-                    settled = (await settleCloudOrder(session.token, payload, method))?.order;
+                    settled = (await settleCloudOrder(session.token, payload, method, tip))?.order;
                   } catch (e) {
                     if (e.message.includes('fetch') || e.message.includes('Network')) {
-                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method } });
+                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip } });
                     } else throw e;
                   }
                   // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
-                  settled ||= { id: payload.id, items: payload.items, total, tax, payment_method: method, settled_at: new Date().toISOString() };
+                  settled ||= { id: payload.id, items: payload.items, total, tax, tip, payment_method: method, settled_at: new Date().toISOString() };
                 }
                 setReceipt(settled);
               } catch (e) {
@@ -725,6 +737,11 @@ export default function App() {
                           <span style={{ color: 'var(--text-muted)' }}>{t.accounts.due}</span>
                           <span style={{ fontSize: '2.2rem', fontWeight: 800, fontFamily: 'Outfit', color: 'var(--text-main)' }}>{money(acc.total)}</span>
                         </div>
+                        {acc.discount && (
+                          <div style={{ color: 'var(--accent-success)', fontSize: '0.85rem', marginTop: '-12px', marginBottom: '16px' }}>
+                            {t.discount.action} -{money(acc.discount.amount)} ({acc.discount.reason})
+                          </div>
+                        )}
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', background: '#00cc52', color: '#000', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
@@ -737,6 +754,11 @@ export default function App() {
                         <button disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', opacity: can('TRANSFER_ORDER') ? 1 : 0.5 }}>
                           <ArrowLeftRight size={14} /> {t.accounts.transfer}
                         </button>
+                        {session?.token && can('REVERSE_ORDER') && (
+                          <button onClick={() => setDiscounting(acc)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px' }}>
+                            {t.discount.action}
+                          </button>
+                        )}
                         {session?.token && can('REVERSE_ORDER') && (
                           <button onClick={() => voidAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', color: 'var(--accent-error)' }}>
                             {t.accounts.voidOrder}
@@ -856,6 +878,18 @@ export default function App() {
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.card}</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.card_settled}</strong>
                   </div>
+                  {lastZReport.tips && (
+                    <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.discounts}</span>
+                      <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.discounts}</strong>
+                    </div>
+                  )}
+                  {lastZReport.tips && (
+                    <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: '12px' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.tips}</span>
+                      <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.tips}</strong>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '10px' }}>
@@ -874,6 +908,17 @@ export default function App() {
         {t.header.footer}
       </footer>
 
+      {discounting && (
+        <DiscountDialog
+          order={discounting}
+          onClose={() => setDiscounting(null)}
+          onApply={async (discount) => {
+            const { order } = await discountCloudOrder(session.token, discounting.id, discount);
+            setAccounts(current => current.map(account => account.id === order.id ? { ...account, ...order } : account));
+            setDiscounting(null);
+          }}
+        />
+      )}
       {receipt && <Receipt order={receipt} settings={session?.offline ? { business_name: getLocalBusinessName() } : session?.settings} onClose={() => setReceipt(null)} />}
 
       {activeDesktopMod && (

@@ -33,8 +33,9 @@ import {
   createLocalOrder,
   updateLocalOrder,
   refundLocalOrder,
+  isSoloBusiness,
 } from './localPos';
-import OnboardingConfigModal from './components/OnboardingConfigModal.jsx';
+import SetupWizard from './components/SetupWizard.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -446,6 +447,12 @@ export default function App() {
     }} />;
   }
 
+  const soloCounter = isSoloBusiness(session);
+  // A solo counter has one operator, so its open accounts skip the per-staff grouping.
+  const visibleAccounts = soloCounter
+    ? accounts
+    : accounts.filter(a => a.server === (['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) ? selectedStaffForOrders : session?.name));
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       
@@ -473,7 +480,7 @@ export default function App() {
           <button onClick={() => setActiveTab('zreport')} className={activeTab === 'zreport' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem', backgroundColor: activeTab === 'zreport' ? 'var(--accent-success)' : '', color: activeTab === 'zreport' ? '#000' : '' }}>
             {t.header.zreport}
           </button>
-          {session?.offline && session?.role === 'ADMIN' && (
+          {session?.offline && ['ADMIN', 'OWNER'].includes(session?.role) && (
             <button onClick={() => setActiveTab('menu')} className={activeTab === 'menu' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
               {format(t.header.menu, { count: menuItems.length })}
             </button>
@@ -637,7 +644,7 @@ export default function App() {
               )}
 
             {/* Ponytail: Staff vs Cashier split view for Accounts */}
-            {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && !selectedStaffForOrders ? (
+            {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && !soloCounter && !selectedStaffForOrders ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
                 {Array.from(new Set(accounts.map(a => a.server))).map(staffName => {
                   const staffOrders = accounts.filter(a => a.server === staffName);
@@ -661,7 +668,7 @@ export default function App() {
                   <button onClick={() => setSelectedStaffForOrders(null)} className="btn-secondary" style={{ marginBottom: '24px', padding: '8px 16px' }}>{t.accounts.back}</button>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '26px' }}>
-                  {(['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) ? accounts.filter(a => a.server === selectedStaffForOrders) : accounts.filter(a => a.server === session?.name)).map((acc) => (
+                  {visibleAccounts.map((acc) => (
                     <div key={acc.id} className="glass-box" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: acc.status === 'READY_TO_PAY' ? '4px solid var(--accent-success)' : '4px solid var(--primary)' }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
@@ -727,7 +734,7 @@ export default function App() {
                       </div>
                     </div>
                   ))}
-                  {((['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) ? accounts.filter(a => a.server === selectedStaffForOrders) : accounts.filter(a => a.server === session?.name)).length === 0) && (
+                  {(visibleAccounts.length === 0) && (
                     <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>{t.accounts.noOwnOrders}</div>
                   )}
                 </div>
@@ -736,7 +743,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'menu' && session?.offline && session?.role === 'ADMIN' && (
+        {activeTab === 'menu' && session?.offline && ['ADMIN', 'OWNER'].includes(session?.role) && (
           <div className="glass-box" style={{ maxWidth: '900px', margin: '0 auto', padding: '36px' }}>
             <h1 style={{ marginBottom: '8px' }}>{t.menuSetup.title}</h1>
             <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>{t.menuSetup.body}</p>
@@ -925,7 +932,7 @@ export default function App() {
           </div>
         </div>
       )}
-      <OnboardingConfigModal session={session} />
+      <SetupWizard session={session} onCatalogChange={setMenuItems} />
     </div>
   );
 }

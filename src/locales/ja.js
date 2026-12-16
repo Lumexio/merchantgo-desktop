@@ -133,6 +133,7 @@ export default {
   },
   note: { title: 'キッチンへのメモ', label: 'キッチンへのメモ（アレルギー、玉ねぎ抜きなど）', cancel: 'キャンセル', save: '保存' },
   register: {
+    tax: "税:",
     emptyMenu: 'メニューが空です。先にメニュータブで品目を追加してください。',
     currentOrder: '現在の注文',
     emptyCart: 'カートは空です。品目をタップして追加してください。',

@@ -145,4 +145,30 @@ describe('card payments', () => {
     expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 3.5 }));
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('adds tax on top when the restaurant\'s prices exclude it, and charges that total', async () => {
+    const { createRoot } = await import('react-dom/client');
+    const { act } = await import('react');
+    const { default: RegisterView } = await import('../src/RegisterView.jsx');
+    const { withTax } = await import('../src/money.js');
+    expect(withTax(10, { tax_rate: 16, prices_include_tax: false })).toEqual({ tax: 1.6, total: 11.6 });
+    expect(withTax(10, { tax_rate: 16, prices_include_tax: true })).toEqual({ tax: 0, total: 10 });
+    expect(withTax(9.99, { tax_rate: 8.25, prices_include_tax: false })).toEqual({ tax: 0.82, total: 10.81 });
+    expect(withTax(10, undefined)).toEqual({ tax: 0, total: 10 });
+
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const onSettle = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      createRoot(container).render(React.createElement(RegisterView, {
+        menuItems: [{ id: 'm1', name: 'Latte', category: 'Coffee', price: 10 }],
+        session: { settings: { currency: 'USD', tax_rate: 16, prices_include_tax: false } }, onSettle,
+      }));
+    });
+    await act(async () => { [...container.querySelectorAll('div')].filter(div => div.textContent.startsWith('LatteCoffee')).at(-1).click(); });
+    expect(container.textContent).toContain('Tax:');
+    await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent.includes('Record card payment')).click(); });
+    expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 11.6 }));
+  });
 });

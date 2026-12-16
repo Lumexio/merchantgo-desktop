@@ -133,6 +133,7 @@ export default {
   },
   note: { title: 'Note pour la cuisine', label: 'Note pour la cuisine (allergies, sans oignon…)', cancel: 'Annuler', save: 'Enregistrer' },
   register: {
+    tax: "Taxes :",
     emptyMenu: "Le menu est vide. Ajoutez d'abord des articles dans l'onglet Menu.",
     currentOrder: 'Commande en cours',
     emptyCart: 'Le panier est vide. Touchez des articles pour les ajouter.',

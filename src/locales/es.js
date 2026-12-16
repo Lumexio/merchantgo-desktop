@@ -133,6 +133,7 @@ export default {
   },
   note: { title: 'Nota para cocina', label: 'Nota para cocina (alergias, sin cebolla…)', cancel: 'Cancelar', save: 'Guardar' },
   register: {
+    tax: "Impuestos:",
     emptyMenu: 'El menú está vacío. Agrega artículos primero en la pestaña Menú.',
     currentOrder: 'Pedido actual',
     emptyCart: 'El carrito está vacío. Toca artículos para agregarlos.',

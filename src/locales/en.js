@@ -133,6 +133,7 @@ export default {
   },
   note: { title: 'Kitchen note', label: 'Kitchen note (allergies, no onions…)', cancel: 'Cancel', save: 'Save' },
   register: {
+    tax: "Tax:",
     emptyMenu: 'Menu is empty. Add items in the Menu tab first.',
     currentOrder: 'Current Order',
     emptyCart: 'Cart is empty. Tap items to add.',

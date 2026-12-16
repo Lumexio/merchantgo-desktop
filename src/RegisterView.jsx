@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { money } from './money';
+import { money, withTax } from './money';
 import { format, useI18n } from './i18n.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
@@ -17,7 +17,8 @@ export default function RegisterView({ menuItems, session, onSettle }) {
     }
   };
 
-  const cartTotal = cart.reduce((sum, item) => sum + (Number(item.price) * item.qty), 0);
+  const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) * item.qty), 0);
+  const { tax, total: cartTotal } = withTax(subtotal, session?.settings);
 
   const handlePay = (method) => {
     // ponytail: simple callback mapping to desktop's local/cloud API.
@@ -65,6 +66,12 @@ export default function RegisterView({ menuItems, session, onSettle }) {
         </div>
         
         <div style={{ padding: '20px', background: 'var(--bg-input)', borderRadius: '12px' }}>
+          {tax > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', marginBottom: '8px' }}>
+              <span>{t.register.tax}</span>
+              <span>{money(tax)}</span>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.4rem', fontWeight: 800, marginBottom: '16px' }}>
             <span>{t.register.total}</span>
             <span>{money(cartTotal)}</span>

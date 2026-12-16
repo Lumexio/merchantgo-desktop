@@ -12,3 +12,14 @@ export const COMMON_CURRENCIES = ['MXN', 'USD', 'EUR', 'COP', 'ARS', 'CLP', 'PEN
 export function money(amount) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount) || 0);
 }
+
+/**
+ * What a cloud register charges for a cart: tax goes on top only when the restaurant's prices exclude it,
+ * rounded once in cents exactly like the server, so the screen, the change due and the stored order agree.
+ */
+export function withTax(subtotal, settings) {
+  const cents = Math.round(subtotal * 100);
+  const rate = settings?.prices_include_tax === false ? Number(settings.tax_rate) || 0 : 0;
+  const taxCents = Math.round((cents * rate) / 100);
+  return { tax: taxCents / 100, total: (cents + taxCents) / 100 };
+}

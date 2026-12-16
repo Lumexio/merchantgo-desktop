@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { money, withTax } from './money';
 import { format, useI18n } from './i18n.jsx';
+import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
   const [cart, setCart] = useState([]);
   const [cashTendered, setCashTendered] = useState(null);
   const [tip, setTip] = useState('');
+  const [splitting, setSplitting] = useState(false);
   
 
   const addToCart = (item) => {
@@ -31,6 +33,14 @@ export default function RegisterView({ menuItems, session, onSettle }) {
     setCart([]);
     setCashTendered(null);
     setTip('');
+  };
+
+  const handleSplit = async (payments) => {
+    onSettle({ items: cart, total: cartTotal, tax, payments });
+    setCart([]);
+    setCashTendered(null);
+    setTip('');
+    setSplitting(false);
   };
 
   return (
@@ -126,6 +136,13 @@ export default function RegisterView({ menuItems, session, onSettle }) {
               {t.register.recordCard}
             </button>
           </div>
+          {/* Split payments are recorded by the server, so only cloud registers offer them; per-part tips replace the tip above. */}
+          {session?.token && (
+            <button disabled={cart.length === 0} onClick={() => setSplitting(true)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', padding: '12px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+              {t.split.action}
+            </button>
+          )}
+          {splitting && <SplitPaymentDialog title={t.register.currentOrder} total={cartTotal} onPay={handleSplit} onClose={() => setSplitting(false)} />}
         </div>
       </div>
     </div>

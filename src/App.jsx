@@ -40,6 +40,7 @@ import {
 import SetupWizard from './components/SetupWizard.jsx';
 import Receipt from './components/Receipt.jsx';
 import DiscountDialog from './components/DiscountDialog.jsx';
+import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -135,6 +136,7 @@ export default function App() {
   const [transactionHistory, setTransactionHistory] = useState([]);
   const [receipt, setReceipt] = useState(null);
   const [discounting, setDiscounting] = useState(null);
+  const [splitting, setSplitting] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [selectedStaffForOrders, setSelectedStaffForOrders] = useState(null);
   const [menuItems, setMenuItems] = useState(() => getLocalCatalog());
@@ -337,6 +339,17 @@ export default function App() {
           } catch (error) {
       setConnectionError(error.message);
     }
+  };
+
+  const paySplitAccount = async (account, payments) => {
+    const card = payments.filter(part => part.method === 'CARD').reduce((sum, part) => sum + part.amount + (part.tip || 0), 0);
+    // Same human check as a single card payment: the cashier confirms the terminal approved the card part.
+    if (card > 0 && !window.confirm(format(t.alerts.cardPrompt, { amount: money(card) }))) return;
+    let settled = null;
+    try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
+    setAccounts(current => current.filter(entry => entry.id !== account.id));
+    setSplitting(null);
+    setReceipt(settled || { ...account, payments, tip: payments.reduce((sum, part) => sum + (part.tip || 0), 0), settled_at: new Date().toISOString() });
   };
 
   const voidAccount = async (id) => {
@@ -549,7 +562,7 @@ export default function App() {
           <RegisterView 
             menuItems={menuItems} 
             session={session}
-            onSettle={async ({ items, total, tax, tip, method }) => {
+            onSettle={async ({ items, total, tax, tip = 0, method, payments }) => {
               try {
                 let settled = null;
                 if (session?.offline) {
@@ -563,14 +576,14 @@ export default function App() {
                 } else if (session?.token) {
                   const payload = expressOrderPayload(items, total);
                   try {
-                    settled = (await settleCloudOrder(session.token, payload, method, tip))?.order;
+                    settled = (await settleCloudOrder(session.token, payload, method, tip, payments))?.order;
                   } catch (e) {
                     if (e.message.includes('fetch') || e.message.includes('Network')) {
-                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip } });
+                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip, payments } });
                     } else throw e;
                   }
                   // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
-                  settled ||= { id: payload.id, items: payload.items, total, tax, tip, payment_method: method, settled_at: new Date().toISOString() };
+                  settled ||= { id: payload.id, items: payload.items, total, tax, tip: payments ? payments.reduce((sum, part) => sum + (part.tip || 0), 0) : tip, payment_method: method, payments, settled_at: new Date().toISOString() };
                 }
                 setReceipt(settled);
               } catch (e) {
@@ -754,6 +767,11 @@ export default function App() {
                         <button disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', opacity: can('TRANSFER_ORDER') ? 1 : 0.5 }}>
                           <ArrowLeftRight size={14} /> {t.accounts.transfer}
                         </button>
+                        {session?.token && can('SETTLE_ORDER') && (
+                          <button onClick={() => setSplitting(acc)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px' }}>
+                            {t.split.action}
+                          </button>
+                        )}
                         {session?.token && can('REVERSE_ORDER') && (
                           <button onClick={() => setDiscounting(acc)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px' }}>
                             {t.discount.action}
@@ -919,6 +937,7 @@ export default function App() {
           }}
         />
       )}
+      {splitting && <SplitPaymentDialog title={splitting.table} total={splitting.total} onPay={payments => paySplitAccount(splitting, payments)} onClose={() => setSplitting(null)} />}
       {receipt && <Receipt order={receipt} settings={session?.offline ? { business_name: getLocalBusinessName() } : session?.settings} onClose={() => setReceipt(null)} />}
 
       {activeDesktopMod && (

@@ -169,6 +169,6 @@ describe('card payments', () => {
     await act(async () => { [...container.querySelectorAll('div')].filter(div => div.textContent.startsWith('LatteCoffee')).at(-1).click(); });
     expect(container.textContent).toContain('Tax:');
     await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent.includes('Record card payment')).click(); });
-    expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 11.6 }));
+    expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 11.6, tax: 1.6 }));
   });
 });

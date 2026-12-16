@@ -51,7 +51,6 @@ export default {
     noCloudAdjust: 'La modification du total n’est pas encore prise en charge pour les commandes cloud.',
     refundConfirm: 'Annuler ou rembourser cette transaction ? Cette action est irréversible.',
     cloudRefundsWeb: "Remboursez les ventes cloud depuis l'écran Historique de l'application web.",
-    cardDone: 'Paiement par carte de {total} effectué.',
     noCloudRemove: 'La suppression d’articles n’est pas encore prise en charge pour les commandes cloud.',
   },
   accounts: {
@@ -142,9 +141,11 @@ export default {
     recordCard: '💳 Enregistrer un paiement par carte',
     cashPay: '💵 Payer en espèces',
   },
+  receipt: { title: 'Reçu', show: 'Reçu', order: 'Commande', subtotal: 'Sous-total', tax: 'Taxe', total: 'Total', taxIncluded: 'Taxe incluse', paidBy: 'Payé par', cash: 'Espèces', card: 'Carte', thanks: 'Merci !', print: 'Imprimer ou enregistrer en PDF', close: 'Terminé' },
   setup: {
     title: "Configurez votre caisse",
     intro: "Choisissez votre devise et ajoutez quelques articles pour commencer à vendre. Vous pourrez modifier le menu à tout moment.",
+    businessName: "Nom du commerce (affiché sur les reçus)",
     currency: "Devise",
     items: "Vos premiers articles (facultatif)",
     itemName: "Nom de l’article",

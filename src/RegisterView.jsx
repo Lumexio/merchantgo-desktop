@@ -22,7 +22,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
 
   const handlePay = (method) => {
     // ponytail: simple callback mapping to desktop's local/cloud API.
-    onSettle({ items: cart, total: cartTotal, method });
+    onSettle({ items: cart, total: cartTotal, tax, method });
     setCart([]);
     setCashTendered(null);
   };

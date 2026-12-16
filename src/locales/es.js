@@ -51,7 +51,6 @@ export default {
     noCloudAdjust: 'Cambiar el total todavía no está disponible para pedidos en la nube.',
     refundConfirm: '¿Anular o reembolsar esta transacción? No se puede deshacer.',
     cloudRefundsWeb: 'Reembolsa las ventas en la nube desde la pantalla Historial de la app web.',
-    cardDone: 'Pago con terminal de {total} completado.',
     noCloudRemove: 'Quitar artículos todavía no está disponible para pedidos en la nube.',
   },
   accounts: {
@@ -142,9 +141,11 @@ export default {
     recordCard: '💳 Registrar pago con tarjeta',
     cashPay: '💵 Pagar en efectivo',
   },
+  receipt: { title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
   setup: {
     title: "Configura tu caja",
     intro: "Elige tu moneda y agrega algunos productos para empezar a vender. Puedes cambiar el menú cuando quieras.",
+    businessName: "Nombre del negocio (aparece en los recibos)",
     currency: "Moneda",
     items: "Tus primeros productos (opcional)",
     itemName: "Nombre del producto",

@@ -34,8 +34,10 @@ import {
   updateLocalOrder,
   refundLocalOrder,
   isSoloBusiness,
+  getLocalBusinessName,
 } from './localPos';
 import SetupWizard from './components/SetupWizard.jsx';
+import Receipt from './components/Receipt.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -129,6 +131,7 @@ export default function App() {
   const [shiftError, setShiftError] = useState('');
   const [shiftStats, setShiftStats] = useState(() => getLocalShiftStats());
   const [transactionHistory, setTransactionHistory] = useState([]);
+  const [receipt, setReceipt] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [selectedStaffForOrders, setSelectedStaffForOrders] = useState(null);
   const [menuItems, setMenuItems] = useState(() => getLocalCatalog());
@@ -301,8 +304,10 @@ export default function App() {
     try {
       if (session?.token) {
         if (isPartial) throw new Error(t.alerts.noPartial);
-        try { await settleCloudOrder(session.token, id, method); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method } }); else throw e; }
+        let settled = null;
+        try { settled = (await settleCloudOrder(session.token, id, method))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method } }); else throw e; }
         setAccounts(accounts.filter(account => account.id !== id));
+        setReceipt(settled || { id, items: targetAccount.items, total: targetAccount.total, payment_method: method, settled_at: new Date().toISOString() });
       }
       else if (session?.offline) {
         if (!localShift) throw new Error(t.alerts.startShiftFirst);
@@ -314,6 +319,7 @@ export default function App() {
           setAccounts(accounts.map(account => account.id === id ? { ...account, total: remainder } : account));
         } else {
           setAccounts(accounts.filter(account => account.id !== id));
+          setReceipt({ id, items: targetAccount.items, total: targetAccount.total, payment_method: method, settled_at: new Date().toISOString() });
         }
       }
           } catch (error) {
@@ -531,11 +537,13 @@ export default function App() {
           <RegisterView 
             menuItems={menuItems} 
             session={session}
-            onSettle={async ({ items, total, method }) => {
+            onSettle={async ({ items, total, tax, method }) => {
               try {
+                let settled = null;
                 if (session?.offline) {
                   const order = createLocalOrder('Express Counter', total, items.map(i => `${i.name} x${i.qty}`));
                   settleLocalOrder(order.id, method);
+                  settled = { id: order.id, items: order.items, total, tax, payment_method: method, settled_at: new Date().toISOString() };
                   setShiftStats(getLocalShiftStats());
                   setTransactionHistory(listSettledLocalOrders());
                   setKdsWarning(true);
@@ -543,14 +551,16 @@ export default function App() {
                 } else if (session?.token) {
                   const payload = expressOrderPayload(items, total);
                   try {
-                    await settleCloudOrder(session.token, payload, method);
+                    settled = (await settleCloudOrder(session.token, payload, method))?.order;
                   } catch (e) {
                     if (e.message.includes('fetch') || e.message.includes('Network')) {
                       enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method } });
                     } else throw e;
                   }
+                  // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
+                  settled ||= { id: payload.id, items: payload.items, total, tax, payment_method: method, settled_at: new Date().toISOString() };
                 }
-                if (method !== 'CASH') alert(format(t.alerts.cardDone, { total: money(total) }));
+                setReceipt(settled);
               } catch (e) {
                 alert(e.message);
               }
@@ -632,6 +642,7 @@ export default function App() {
                               </td>
                               <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>{money(txn.total)}</td>
                               <td style={{ padding: '16px', textAlign: 'right' }}>
+                                <button onClick={() => setReceipt({ id: txn.id, items: txn.items, total: txn.total, payment_method: txn.paymentMethod, settled_at: txn.settledAt })} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', marginRight: '8px' }}>{t.receipt.show}</button>
                                 {txn.status === 'REFUNDED' ? <span style={{ color: '#ff4444', fontSize: '0.8rem' }}>{t.accounts.refunded}</span> : 
                                 <button onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5, border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff4444' }}>{t.accounts.void}</button>}
                               </td>
@@ -862,6 +873,8 @@ export default function App() {
       <footer style={{ borderTop: '1px solid var(--border-glass)', padding: '20px 24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', backgroundColor: '#07080b' }}>
         {t.header.footer}
       </footer>
+
+      {receipt && <Receipt order={receipt} settings={session?.offline ? { business_name: getLocalBusinessName() } : session?.settings} onClose={() => setReceipt(null)} />}
 
       {activeDesktopMod && (
         <DesktopModifierModal 

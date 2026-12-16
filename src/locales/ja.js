@@ -51,7 +51,6 @@ export default {
     noCloudAdjust: 'クラウドの注文はまだ合計の変更に対応していません。',
     refundConfirm: 'この取引を取り消し、または返金しますか？元に戻せません。',
     cloudRefundsWeb: 'クラウドの売上の返金は、ウェブアプリの履歴画面から行ってください。',
-    cardDone: '{total}のカード決済が完了しました。',
     noCloudRemove: 'クラウドの注文はまだ品目の削除に対応していません。',
   },
   accounts: {
@@ -142,9 +141,11 @@ export default {
     recordCard: '💳 カード払いを記録',
     cashPay: '💵 現金で支払う',
   },
+  receipt: { title: 'レシート', show: 'レシート', order: '注文', subtotal: '小計', tax: '税', total: '合計', taxIncluded: '内税', paidBy: '支払方法', cash: '現金', card: 'カード', thanks: 'ありがとうございました！', print: '印刷またはPDF保存', close: '完了' },
   setup: {
     title: "レジの設定",
     intro: "通貨を選び、いくつか商品を追加して販売を始めましょう。メニューはいつでも変更できます。",
+    businessName: "店舗名（レシートに表示）",
     currency: "通貨",
     items: "最初のメニュー（任意）",
     itemName: "商品名",

@@ -118,9 +118,19 @@ export async function createLocalAdmin(name, pin, mode = 'SOLO_FOOD_TRUCK') {
     active: true,
     pinHash: await hashPin(pin),
   };
-  const local = { deviceId, businessName: 'My Business', mode, staff: [staff] };
+  const local = { deviceId, businessName: '', mode, staff: [staff] };
   write(CONFIG_KEY, local);
   return sessionFor(staff, local);
+}
+
+// Registers made before v1.2.0 stored this placeholder, never a name the owner typed.
+export function getLocalBusinessName() {
+  const name = read(CONFIG_KEY, null)?.businessName || '';
+  return name === 'My Business' ? '' : name;
+}
+
+export function setLocalBusinessName(name) {
+  write(CONFIG_KEY, { ...requireConfig(), businessName: String(name).trim().slice(0, 120) });
 }
 
 export async function addLocalStaff(name, pin) {
@@ -359,7 +369,7 @@ export function createLocalSnapshot() {
     exportedAt: new Date().toISOString(),
     data: {
       menuItems: getLocalCatalog(),
-      branches: [{ id: 'branch_root', deviceId: local.deviceId, revision: 1, name: local.businessName }],
+      branches: [{ id: 'branch_root', deviceId: local.deviceId, revision: 1, name: local.businessName || 'My Business' }],
       staffProfiles: local.staff.map(({ pinHash: _pinHash, ...staff }) => staff),
       orders: read(ORDERS_KEY, []).filter(order => Boolean(order.closedShiftId)),
       shifts: read(SHIFTS_KEY, []),

@@ -51,7 +51,6 @@ export default {
     noCloudAdjust: 'Changing the total is not supported for cloud orders yet.',
     refundConfirm: 'Void or refund this transaction? This cannot be undone.',
     cloudRefundsWeb: 'Refund cloud sales from the History screen in the web app.',
-    cardDone: 'Card terminal payment for {total} completed.',
     noCloudRemove: 'Removing items is not supported for cloud orders yet.',
   },
   accounts: {
@@ -142,9 +141,11 @@ export default {
     recordCard: '💳 Record card payment',
     cashPay: '💵 Cash Pay',
   },
+  receipt: { title: 'Receipt', show: 'Receipt', order: 'Order', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', taxIncluded: 'Includes tax', paidBy: 'Paid by', cash: 'Cash', card: 'Card', thanks: 'Thank you!', print: 'Print or save PDF', close: 'Done' },
   setup: {
     title: "Set up your register",
     intro: "Pick your currency and add a few items to start selling. You can change the menu any time.",
+    businessName: "Business name (shown on receipts)",
     currency: "Currency",
     items: "Your first menu items (optional)",
     itemName: "Item name",

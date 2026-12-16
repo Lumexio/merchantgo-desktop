@@ -83,11 +83,13 @@ export function transferCloudOrder(token, orderId, staffName) {
   });
 }
 
-export function settleCloudOrder(token, orderOrId, paymentMethod, tip = 0) {
+// A split payment sends `payments` instead of one method; the server records the larger part's method.
+export function settleCloudOrder(token, orderOrId, paymentMethod, tip = 0, payments) {
   const body = typeof orderOrId === 'object' && orderOrId !== null
     ? { paymentMethod, ...orderOrId }
     : { orderId: orderOrId, paymentMethod };
   if (tip > 0) body.tip = tip;
+  if (payments) body.payments = payments;
   return request('/orders/settle', token, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -117,7 +119,7 @@ export async function flushDesktopQueue(token) {
   for (const operation of queue) {
     try {
       if (operation.kind === 'settle_order') {
-        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip);
+        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip, operation.payload.payments);
       } else if (operation.kind === 'transfer_order') {
         await transferCloudOrder(token, operation.payload.orderId, operation.payload.staffName);
       } else if (operation.kind === 'cashout') {

@@ -147,6 +147,7 @@ export default {
     cashPay: '💵 Pagar en efectivo',
   },
   discount: { action: 'Descuento', title: 'Descuento', type: 'Tipo', percent: 'Porcentaje', amount: 'Monto', value: 'Descuento', reason: 'Motivo', apply: 'Aplicar descuento', cancel: 'Cancelar' },
+  split: { action: 'Dividir pago', title: 'Dividir pago', part: 'Parte', method: 'Método de pago', cash: 'Efectivo', card: 'Tarjeta', amount: 'Monto', tip: 'Propina', remove: 'Quitar parte', addPart: 'Agregar parte', evenly: 'Dividir en partes iguales', left: 'Falta por pagar', pay: 'Registrar pagos', cancel: 'Cancelar' },
   receipt: { discount: 'Descuento', tip: 'Propina', totalPaid: 'Total pagado', title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
   setup: {
     title: "Configura tu caja",

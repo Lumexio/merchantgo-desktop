@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { money, withTax } from './money';
 import { format, useI18n } from './i18n.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
+import OptionPicker from './components/OptionPicker.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
@@ -11,13 +12,24 @@ export default function RegisterView({ menuItems, session, onSettle }) {
   const [splitting, setSplitting] = useState(false);
   
 
-  const addToCart = (item) => {
-    const existing = cart.find(c => c.id === item.id);
+  const [picking, setPicking] = useState(null);
+
+  // One cart line per item and add-on combination; its price and name include the add-ons.
+  const addLine = (item, options = []) => {
+    const key = [item.id, ...options.map(choice => `${choice.group}:${choice.option}`)].join('|');
+    const existing = cart.find(c => c.key === key);
     if (existing) {
-      setCart(cart.map(c => c.id === item.id ? { ...c, qty: c.qty + 1 } : c));
+      setCart(cart.map(c => c.key === key ? { ...c, qty: c.qty + 1 } : c));
     } else {
-      setCart([...cart, { ...item, qty: 1 }]);
+      const name = options.length ? `${item.name} (${options.map(choice => choice.option).join(', ')})` : item.name;
+      const price = Number(item.price) + options.reduce((sum, choice) => sum + choice.price, 0);
+      setCart([...cart, { ...item, key, name, price, options, qty: 1 }]);
     }
+  };
+
+  const addToCart = (item) => {
+    if (item.option_groups?.length) setPicking(item);
+    else addLine(item);
   };
 
   const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) * item.qty), 0);
@@ -73,7 +85,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
         <h2 style={{ marginBottom: '16px' }}>{t.register.currentOrder}</h2>
         <div style={{ flex: 1, overflowY: 'auto', marginBottom: '16px' }}>
           {cart.map(item => (
-            <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderBottom: '1px solid var(--border-glass)' }}>
+            <div key={item.key || item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', borderBottom: '1px solid var(--border-glass)' }}>
               <span>{item.qty}x {item.name}</span>
               <strong>{money((Number(item.price) * item.qty))}</strong>
             </div>
@@ -142,6 +154,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
               {t.split.action}
             </button>
           )}
+          {picking && <OptionPicker item={picking} onAdd={options => { addLine(picking, options); setPicking(null); }} onClose={() => setPicking(null)} />}
           {splitting && <SplitPaymentDialog title={t.register.currentOrder} total={cartTotal} onPay={handleSplit} onClose={() => setSplitting(false)} />}
         </div>
       </div>

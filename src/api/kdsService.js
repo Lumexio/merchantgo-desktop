@@ -51,7 +51,11 @@ export function expressOrderPayload(cartItems, total) {
     table: 'Express Counter',
     total,
     items: cartItems.map(item => `${item.name} x${item.qty}`),
-    lines: cartItems.map(item => ({ menu_item_id: item.id, qty: item.qty })),
+    lines: cartItems.map(item => ({
+      menu_item_id: item.id,
+      qty: item.qty,
+      ...(item.options?.length ? { options: item.options.map(({ group, option }) => ({ group, option })) } : {}),
+    })),
   };
 }
 

@@ -38,6 +38,7 @@ export default {
     footer: '© 2026 MerchantGo Desktop • Tenant and branch scope enforced by the API',
   },
   alerts: {
+    tipPrompt: "Tip (optional), on top of {total}:",
     unsynced: 'You have unsynced offline orders! Please go online before closing.',
     cashoutQueued: 'Network error. The cashout is queued and will sync in the background.',
     shiftClosed: '{id} generated. The staff shift is closed and the terminal will lock.',
@@ -104,6 +105,8 @@ export default {
     ingredientTag: '[INGREDIENT]',
   },
   zreport: {
+    discounts: "Discounts",
+    tips: "Tips",
     badge: 'Shift Cashout & Digital Audit',
     title: 'El Corte de Caja (Z-Report)',
     body: 'Total the settled sales of the shift and separate cash from card.',
@@ -132,6 +135,8 @@ export default {
   },
   note: { title: 'Kitchen note', label: 'Kitchen note (allergies, no onions…)', cancel: 'Cancel', save: 'Save' },
   register: {
+    tip: "Tip",
+    due: "Total with tip:",
     tax: "Tax:",
     emptyMenu: 'Menu is empty. Add items in the Menu tab first.',
     currentOrder: 'Current Order',
@@ -141,7 +146,8 @@ export default {
     recordCard: '💳 Record card payment',
     cashPay: '💵 Cash Pay',
   },
-  receipt: { title: 'Receipt', show: 'Receipt', order: 'Order', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', taxIncluded: 'Includes tax', paidBy: 'Paid by', cash: 'Cash', card: 'Card', thanks: 'Thank you!', print: 'Print or save PDF', close: 'Done' },
+  discount: { action: 'Discount', title: 'Discount', type: 'Type', percent: 'Percent', amount: 'Amount', value: 'Discount', reason: 'Reason', apply: 'Apply discount', cancel: 'Cancel' },
+  receipt: { discount: 'Discount', tip: 'Tip', totalPaid: 'Total paid', title: 'Receipt', show: 'Receipt', order: 'Order', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', taxIncluded: 'Includes tax', paidBy: 'Paid by', cash: 'Cash', card: 'Card', thanks: 'Thank you!', print: 'Print or save PDF', close: 'Done' },
   setup: {
     title: "Set up your register",
     intro: "Pick your currency and add a few items to start selling. You can change the menu any time.",

@@ -38,6 +38,7 @@ export default {
     footer: "© 2026 MerchantGo Desktop • Accès par commerce et établissement contrôlé par l'API",
   },
   alerts: {
+    tipPrompt: "Pourboire (facultatif), en plus de {total} :",
     unsynced: 'Des commandes hors ligne ne sont pas synchronisées. Connectez-vous à Internet avant de fermer.',
     cashoutQueued: "Erreur réseau. La clôture est mise en file et sera synchronisée en arrière-plan.",
     shiftClosed: '{id} généré. Le service est clôturé et le terminal va se verrouiller.',
@@ -104,6 +105,8 @@ export default {
     ingredientTag: '[INGRÉDIENT]',
   },
   zreport: {
+    discounts: "Remises",
+    tips: "Pourboires",
     badge: 'Clôture de service et audit',
     title: 'Clôture de caisse (rapport Z)',
     body: 'Additionne les ventes encaissées du service et sépare les espèces des cartes.',
@@ -132,6 +135,8 @@ export default {
   },
   note: { title: 'Note pour la cuisine', label: 'Note pour la cuisine (allergies, sans oignon…)', cancel: 'Annuler', save: 'Enregistrer' },
   register: {
+    tip: "Pourboire",
+    due: "Total avec pourboire :",
     tax: "Taxes :",
     emptyMenu: "Le menu est vide. Ajoutez d'abord des articles dans l'onglet Menu.",
     currentOrder: 'Commande en cours',
@@ -141,7 +146,8 @@ export default {
     recordCard: '💳 Enregistrer un paiement par carte',
     cashPay: '💵 Payer en espèces',
   },
-  receipt: { title: 'Reçu', show: 'Reçu', order: 'Commande', subtotal: 'Sous-total', tax: 'Taxe', total: 'Total', taxIncluded: 'Taxe incluse', paidBy: 'Payé par', cash: 'Espèces', card: 'Carte', thanks: 'Merci !', print: 'Imprimer ou enregistrer en PDF', close: 'Terminé' },
+  discount: { action: 'Remise', title: 'Remise', type: 'Type', percent: 'Pourcentage', amount: 'Montant', value: 'Remise', reason: 'Motif', apply: 'Appliquer la remise', cancel: 'Annuler' },
+  receipt: { discount: 'Remise', tip: 'Pourboire', totalPaid: 'Total payé', title: 'Reçu', show: 'Reçu', order: 'Commande', subtotal: 'Sous-total', tax: 'Taxe', total: 'Total', taxIncluded: 'Taxe incluse', paidBy: 'Payé par', cash: 'Espèces', card: 'Carte', thanks: 'Merci !', print: 'Imprimer ou enregistrer en PDF', close: 'Terminé' },
   setup: {
     title: "Configurez votre caisse",
     intro: "Choisissez votre devise et ajoutez quelques articles pour commencer à vendre. Vous pourrez modifier le menu à tout moment.",

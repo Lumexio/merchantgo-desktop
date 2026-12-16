@@ -55,6 +55,13 @@ export function expressOrderPayload(cartItems, total) {
   };
 }
 
+export function discountCloudOrder(token, orderId, discount) {
+  return request(`/orders/${encodeURIComponent(orderId)}/discount`, token, {
+    method: 'POST',
+    body: JSON.stringify(discount),
+  });
+}
+
 export function voidCloudOrder(token, orderId, reason) {
   return request(`/orders/${encodeURIComponent(orderId)}/void`, token, {
     method: 'POST',
@@ -76,10 +83,11 @@ export function transferCloudOrder(token, orderId, staffName) {
   });
 }
 
-export function settleCloudOrder(token, orderOrId, paymentMethod) {
+export function settleCloudOrder(token, orderOrId, paymentMethod, tip = 0) {
   const body = typeof orderOrId === 'object' && orderOrId !== null
     ? { paymentMethod, ...orderOrId }
     : { orderId: orderOrId, paymentMethod };
+  if (tip > 0) body.tip = tip;
   return request('/orders/settle', token, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -109,7 +117,7 @@ export async function flushDesktopQueue(token) {
   for (const operation of queue) {
     try {
       if (operation.kind === 'settle_order') {
-        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod);
+        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip);
       } else if (operation.kind === 'transfer_order') {
         await transferCloudOrder(token, operation.payload.orderId, operation.payload.staffName);
       } else if (operation.kind === 'cashout') {

@@ -15,6 +15,8 @@ import {
   settleCloudOrder,
   transferCloudOrder,
   discountCloudOrder,
+  editCloudOrder,
+  fetchStaffNames,
 } from './api/kdsService';
 import RegisterView from './RegisterView';
 import {
@@ -36,11 +38,13 @@ import {
   refundLocalOrder,
   isSoloBusiness,
   getLocalBusinessName,
+  listLocalStaffNames,
 } from './localPos';
 import SetupWizard from './components/SetupWizard.jsx';
 import Receipt from './components/Receipt.jsx';
 import DiscountDialog from './components/DiscountDialog.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
+import TransferDialog from './components/TransferDialog.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -137,6 +141,7 @@ export default function App() {
   const [receipt, setReceipt] = useState(null);
   const [discounting, setDiscounting] = useState(null);
   const [splitting, setSplitting] = useState(null);
+  const [transferring, setTransferring] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [selectedStaffForOrders, setSelectedStaffForOrders] = useState(null);
   const [menuItems, setMenuItems] = useState(() => getLocalCatalog());
@@ -365,9 +370,33 @@ export default function App() {
 
   const transferAccount = async (id) => {
     if (!can('TRANSFER_ORDER')) return;
+    const order = accounts.find(account => account.id === id);
+    if (!order) return;
+    setTransferring({ order, names: null });
     try {
-      if (session?.token) { try { await transferCloudOrder(session.token, id, 'Manager Station'); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'transfer_order', payload: { orderId: id, staffName: 'Manager Station' } }); else throw e; } }
-      setAccounts(accounts.map(account => account.id === id ? { ...account, server: 'Manager Station' } : account));
+      const names = session?.token ? await fetchStaffNames(session.token) : listLocalStaffNames();
+      setTransferring(current => current && { ...current, names });
+    } catch (error) {
+      setTransferring(null);
+      setConnectionError(error.message);
+    }
+  };
+
+  const completeTransfer = async (order, staffName) => {
+    if (session?.token) { try { await transferCloudOrder(session.token, order.id, staffName); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'transfer_order', payload: { orderId: order.id, staffName } }); else throw e; } }
+    setAccounts(current => current.map(account => account.id === order.id ? { ...account, server: staffName, waiter: staffName } : account));
+    setTransferring(null);
+  };
+
+  // Removing an item from a cloud order is a manager action on the server; the change stays in the order's history.
+  const removeCloudLine = async (account, index) => {
+    const lines = account.lines.filter((_, i) => i !== index).map(({ menu_item_id, qty, note, options }) => ({
+      menu_item_id, qty, ...(note ? { note } : {}), ...(options?.length ? { options: options.map(({ group, option }) => ({ group, option })) } : {}),
+    }));
+    if (!lines.length) return setConnectionError(t.alerts.voidInstead);
+    try {
+      const { order } = await editCloudOrder(session.token, account.id, lines);
+      setAccounts(current => current.map(entry => entry.id === order.id ? { ...entry, ...order, server: order.waiter } : entry));
     } catch (error) {
       setConnectionError(error.message);
     }
@@ -730,6 +759,7 @@ export default function App() {
                                   <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '2px 8px', background: 'rgba(0,255,102,0.1)', borderRadius: '4px' }}>{t.accounts.note}</span>
                                   <span onClick={(e) => {
                                     e.stopPropagation();
+                                    if (!session?.offline && acc.lines?.length) return removeCloudLine(acc, idx);
                                     if (!session?.offline) return alert(t.alerts.noCloudRemove);
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
@@ -937,6 +967,7 @@ export default function App() {
           }}
         />
       )}
+      {transferring && <TransferDialog order={transferring.order} names={transferring.names} onPick={name => completeTransfer(transferring.order, name)} onClose={() => setTransferring(null)} />}
       {splitting && <SplitPaymentDialog title={splitting.table} total={splitting.total} onPay={payments => paySplitAccount(splitting, payments)} onClose={() => setSplitting(null)} />}
       {receipt && <Receipt order={receipt} settings={session?.offline ? { business_name: getLocalBusinessName() } : session?.settings} onClose={() => setReceipt(null)} />}
 

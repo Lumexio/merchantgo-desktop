@@ -38,6 +38,7 @@ export default {
     footer: '© 2026 MerchantGo Escritorio • La API controla el acceso por negocio y sucursal',
   },
   alerts: {
+    voidInstead: 'Es el último artículo. Mejor cancela la orden.',
     tipPrompt: "Propina (opcional), además de {total}:",
     unsynced: 'Tienes pedidos sin sincronizar. Conéctate a internet antes de cerrar.',
     cashoutQueued: 'Error de red. El corte quedó en cola y se sincronizará en segundo plano.',
@@ -149,6 +150,7 @@ export default {
   discount: { action: 'Descuento', title: 'Descuento', type: 'Tipo', percent: 'Porcentaje', amount: 'Monto', value: 'Descuento', reason: 'Motivo', apply: 'Aplicar descuento', cancel: 'Cancelar' },
   split: { action: 'Dividir pago', title: 'Dividir pago', part: 'Parte', method: 'Método de pago', cash: 'Efectivo', card: 'Tarjeta', amount: 'Monto', tip: 'Propina', remove: 'Quitar parte', addPart: 'Agregar parte', evenly: 'Dividir en partes iguales', left: 'Falta por pagar', pay: 'Registrar pagos', cancel: 'Cancelar' },
   options: { required: 'obligatorio', optional: 'opcional', add: 'Agregar a la orden', cancel: 'Cancelar' },
+  transfer: { title: 'Transferir', to: 'Pasar esta orden a', loading: 'Cargando personal…', nobody: 'Aún no hay más personal. Agrégalo en la app web.', confirm: 'Transferir', cancel: 'Cancelar' },
   receipt: { discount: 'Descuento', tip: 'Propina', totalPaid: 'Total pagado', title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
   setup: {
     title: "Configura tu caja",

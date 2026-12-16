@@ -80,6 +80,20 @@ export function executeCashout(token, type) {
   });
 }
 
+// The cashier picks who takes an order over; inactive staff are left out.
+export async function fetchStaffNames(token) {
+  const result = await request('/tenant/staff', token);
+  return result.staff.filter(member => member.active !== false).map(member => member.name);
+}
+
+// Replaces an open order's lines; the server prices them again and keeps the change in the order's history.
+export function editCloudOrder(token, orderId, lines) {
+  return request(`/orders/${encodeURIComponent(orderId)}/lines`, token, {
+    method: 'POST',
+    body: JSON.stringify({ lines }),
+  });
+}
+
 export function transferCloudOrder(token, orderId, staffName) {
   return request(`/orders/${orderId}/transfer`, token, {
     method: 'POST',

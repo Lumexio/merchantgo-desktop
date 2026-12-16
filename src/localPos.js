@@ -133,6 +133,10 @@ export function setLocalBusinessName(name) {
   write(CONFIG_KEY, { ...requireConfig(), businessName: String(name).trim().slice(0, 120) });
 }
 
+export function listLocalStaffNames() {
+  return (read(CONFIG_KEY, null)?.staff || []).filter(member => member.active !== false).map(member => member.name);
+}
+
 export async function addLocalStaff(name, pin) {
   assertPin(pin);
   const local = requireConfig();

@@ -123,13 +123,14 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '16px' }}>
-             {[20, 50, 100].map(amt => (
+             {/* Amounts a customer is likely to hand over, in the restaurant's currency (they were fixed "$20 $50 $100"). */}
+             {[...new Set([Math.ceil(due), Math.ceil(due / 5) * 5, Math.ceil(due / 10) * 10, Math.ceil(due / 20) * 20, Math.ceil(due / 50) * 50, Math.ceil(due / 100) * 100])].filter(amt => amt > 0).slice(0, 3).map(amt => (
                <button 
                  key={amt} 
                  onClick={() => setCashTendered(amt)}
                  style={{ padding: '10px', background: cashTendered === amt ? '#00cc52' : 'var(--glass-overlay)', color: cashTendered === amt ? '#000' : 'var(--text-main)', border: 'none', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
                >
-                 ${amt}
+                 {money(amt)}
                </button>
              ))}
           </div>
@@ -144,7 +145,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
               {t.register.cashPay}
             </button>
             {/* Card payments are taken on the restaurant's own terminal and recorded here; there is no terminal integration yet. */}
-            <button disabled={cart.length === 0} onClick={() => handlePay('CARD')} className="btn-staff" style={{ flex: 1, background: '#635bff', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <button disabled={cart.length === 0} onClick={() => handlePay('CARD')} className="btn-staff" style={{ flex: 1, background: '#4f46e5', color: '#fff', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
               {t.register.recordCard}
             </button>
           </div>

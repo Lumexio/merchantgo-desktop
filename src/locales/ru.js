@@ -19,6 +19,7 @@ export default {
   },
   lock: { title: 'Терминал заблокирован', body: 'Введите свой локальный PIN сотрудника.', invalidPin: 'Неверный локальный PIN сотрудника' },
   header: {
+    location: 'Точка',
     badge: 'КАССА ДЛЯ ПК',
     consoleUser: 'Пользователь',
     plan: 'Тариф',

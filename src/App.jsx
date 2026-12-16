@@ -17,6 +17,7 @@ import {
   discountCloudOrder,
   editCloudOrder,
   fetchStaffNames,
+  BRANCH_KEY,
 } from './api/kdsService';
 import RegisterView from './RegisterView';
 import {
@@ -45,6 +46,7 @@ import Receipt from './components/Receipt.jsx';
 import DiscountDialog from './components/DiscountDialog.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import TransferDialog from './components/TransferDialog.jsx';
+import BranchSwitcher from './components/BranchSwitcher.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -567,6 +569,8 @@ export default function App() {
             </button>
           )}
           <button onClick={() => setSession(null)} className="btn-secondary" style={{ padding: '8px 14px' }}>{t.header.lock}</button>
+          {/* A new session object makes the menu and accounts load again from the picked location. */}
+          <BranchSwitcher session={session} onChange={() => setSession(current => current && { ...current })} />
           <LanguageSelect style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.85rem' }} />
         </div>
       </header>
@@ -589,6 +593,7 @@ export default function App() {
         {/* TAB 0: REGISTER */}
         {activeTab === 'register' && (
           <RegisterView 
+            key={localStorage.getItem(BRANCH_KEY) || 'own-location'} // a new location starts with an empty cart: its menu differs
             menuItems={menuItems} 
             session={session}
             onSettle={async ({ items, total, tax, tip = 0, method, payments }) => {

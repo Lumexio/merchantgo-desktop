@@ -19,6 +19,7 @@ export default {
   },
   lock: { title: 'Terminal locked', body: 'Enter your local staff PIN.', invalidPin: 'Invalid local staff PIN' },
   header: {
+    location: 'Location',
     badge: 'DESKTOP POS',
     consoleUser: 'Console user',
     plan: 'Plan',

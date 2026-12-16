@@ -19,6 +19,7 @@ export default {
   },
   lock: { title: '端末はロック中です', body: '端末のスタッフPINを入力してください。', invalidPin: 'スタッフPINが正しくありません' },
   header: {
+    location: '店舗',
     badge: 'デスクトップPOS',
     consoleUser: 'ユーザー',
     plan: 'プラン',

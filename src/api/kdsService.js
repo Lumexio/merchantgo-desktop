@@ -1,12 +1,16 @@
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.merchantgo.store/api/v1';
 const OFFLINE_QUEUE_KEY = 'merchantgo.desktop.offline.queue';
+// The location an owner or admin picked; the server ignores it for other roles and one-location plans.
+export const BRANCH_KEY = 'merchantgo.branch';
 
 async function request(path, token, options = {}) {
+  const branch = token ? localStorage.getItem(BRANCH_KEY) : null;
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(branch ? { 'X-MerchantGo-Branch': branch } : {}),
       ...options.headers,
     },
   });
@@ -78,6 +82,12 @@ export function executeCashout(token, type) {
     method: 'POST',
     body: JSON.stringify({ type }),
   });
+}
+
+// Listed from the account's own location, so a closed location picked earlier cannot block the list.
+export async function fetchBranches(token) {
+  const result = await request('/tenant/branches', token, { headers: { 'X-MerchantGo-Branch': '' } });
+  return result.branches || [];
 }
 
 // The cashier picks who takes an order over; inactive staff are left out.

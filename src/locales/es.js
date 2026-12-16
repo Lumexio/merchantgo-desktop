@@ -19,6 +19,7 @@ export default {
   },
   lock: { title: 'Terminal bloqueada', body: 'Escribe tu PIN de empleado local.', invalidPin: 'PIN de empleado local no válido' },
   header: {
+    location: 'Sucursal',
     badge: 'CAJA DE ESCRITORIO',
     consoleUser: 'Usuario',
     plan: 'Plan',

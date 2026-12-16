@@ -19,6 +19,7 @@ export default {
   },
   lock: { title: 'Terminal verrouillé', body: 'Saisissez votre PIN employé local.', invalidPin: 'PIN employé local incorrect' },
   header: {
+    location: 'Établissement',
     badge: 'CAISSE ORDINATEUR',
     consoleUser: 'Utilisateur',
     plan: 'Plan',

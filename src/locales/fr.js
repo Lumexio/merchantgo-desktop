@@ -38,6 +38,7 @@ export default {
     footer: "© 2026 MerchantGo Desktop • Accès par commerce et établissement contrôlé par l'API",
   },
   alerts: {
+    voidInstead: "C'est le dernier article. Annulez plutôt la commande.",
     tipPrompt: "Pourboire (facultatif), en plus de {total} :",
     unsynced: 'Des commandes hors ligne ne sont pas synchronisées. Connectez-vous à Internet avant de fermer.',
     cashoutQueued: "Erreur réseau. La clôture est mise en file et sera synchronisée en arrière-plan.",
@@ -149,6 +150,7 @@ export default {
   discount: { action: 'Remise', title: 'Remise', type: 'Type', percent: 'Pourcentage', amount: 'Montant', value: 'Remise', reason: 'Motif', apply: 'Appliquer la remise', cancel: 'Annuler' },
   split: { action: 'Partager le paiement', title: 'Partager le paiement', part: 'Partie', method: 'Moyen de paiement', cash: 'Espèces', card: 'Carte', amount: 'Montant', tip: 'Pourboire', remove: 'Retirer la partie', addPart: 'Ajouter une partie', evenly: 'Partager à parts égales', left: 'Reste à payer', pay: 'Enregistrer les paiements', cancel: 'Annuler' },
   options: { required: 'obligatoire', optional: 'facultatif', add: 'Ajouter à la commande', cancel: 'Annuler' },
+  transfer: { title: 'Transférer', to: 'Passer cette commande à', loading: 'Chargement du personnel…', nobody: "Pas encore d'autre membre du personnel. Ajoutez-en dans l'app web.", confirm: 'Transférer', cancel: 'Annuler' },
   receipt: { discount: 'Remise', tip: 'Pourboire', totalPaid: 'Total payé', title: 'Reçu', show: 'Reçu', order: 'Commande', subtotal: 'Sous-total', tax: 'Taxe', total: 'Total', taxIncluded: 'Taxe incluse', paidBy: 'Payé par', cash: 'Espèces', card: 'Carte', thanks: 'Merci !', print: 'Imprimer ou enregistrer en PDF', close: 'Terminé' },
   setup: {
     title: "Configurez votre caisse",

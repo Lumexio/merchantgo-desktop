@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BRANCH_KEY, fetchBranches } from '../api/kdsService.js';
+import { shownName } from '../names.js';
 import { useI18n } from '../i18n.jsx';
 
 // ds-allow-hardcode:start -- same inline values as the language picker beside it; the desktop app has no spacing tokens.
@@ -40,7 +41,7 @@ export default function BranchSwitcher({ session, onChange }) {
       {t.header.location}
       {/* ds-allow-native-select: same native select as the language picker beside it */}
       <select value={localStorage.getItem(BRANCH_KEY) || session.branch_id} onChange={event => pick(event.target.value)} style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.85rem' }}>
-        {branches.map(branch => <option key={branchKey(branch)} value={branchKey(branch)}>{branch.name}</option>)}
+        {branches.map(branch => <option key={branchKey(branch)} value={branchKey(branch)}>{shownName(branch.name, t)}</option>)}
       </select>
     </label>
   );

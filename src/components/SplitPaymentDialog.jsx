@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { money } from '../money.js';
 import { useI18n } from '../i18n.jsx';
+import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline field values as the other desktop dialogs; the desktop app has no spacing tokens.
 const field = { padding: '10px', minHeight: '44px', minWidth: 0, borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
@@ -35,8 +36,7 @@ export default function SplitPaymentDialog({ title, total, onPay, onClose }) {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 9999, overflowY: 'auto' }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="split-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '560px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
+    <Dialog as="form" onClose={onClose} aria-labelledby="split-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '560px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
         <h2 id="split-title" style={{ margin: 0 }}>{t.split.title} {title} · {money(total)}</h2>
         {parts.map((part, index) => (
           <fieldset key={index} style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
@@ -61,8 +61,7 @@ export default function SplitPaymentDialog({ title, total, onPay, onClose }) {
           <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.split.cancel}</button>
           <button type="submit" className="btn-pos" disabled={!ready || saving} style={{ padding: '12px 18px', minHeight: '44px', opacity: ready ? 1 : 0.5 }}>{t.split.pay}</button>
         </div>
-      </form>
-    </div>
+    </Dialog>
   );
 }
 // ds-allow-hardcode:end

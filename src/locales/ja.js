@@ -152,6 +152,7 @@ export default {
   split: { action: '分割払い', title: '分割払い', part: '支払い', method: '支払方法', cash: '現金', card: 'カード', amount: '金額', tip: 'チップ', remove: '支払いを削除', addPart: '支払いを追加', evenly: '均等に分割', left: '残り', pay: '支払いを記録', cancel: 'キャンセル' },
   options: { required: '必須', optional: '任意', add: '注文に追加', cancel: 'キャンセル' },
   transfer: { title: '引き継ぎ', to: 'この注文の担当者', loading: 'スタッフを読み込み中…', nobody: 'ほかのスタッフがまだいません。Web アプリで追加してください。', confirm: '引き継ぐ', cancel: 'キャンセル' },
+  ui: { ok: 'OK', cancel: 'キャンセル', close: '閉じる' },
   receipt: { discount: '割引', tip: 'チップ', totalPaid: 'お支払い合計', title: 'レシート', show: 'レシート', order: '注文', subtotal: '小計', tax: '税', total: '合計', taxIncluded: '内税', paidBy: '支払方法', cash: '現金', card: 'カード', thanks: 'ありがとうございました！', print: '印刷またはPDF保存', close: '完了' },
   setup: {
     title: "レジの設定",

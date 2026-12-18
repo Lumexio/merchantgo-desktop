@@ -47,6 +47,7 @@ import DiscountDialog from './components/DiscountDialog.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import TransferDialog from './components/TransferDialog.jsx';
 import BranchSwitcher from './components/BranchSwitcher.jsx';
+import { Dialog, ask, askText, notify } from './components/ui/index.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
@@ -59,17 +60,15 @@ const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="glass-panel" style={{ width: '480px', padding: '32px', position: 'relative' }}>
-        <h2 style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>{t.note.title}</h2>
+    <Dialog onClose={onClose} aria-labelledby="note-title" className="glass-panel" style={{ width: '480px', padding: '32px', position: 'relative' }}>
+        <h2 id="note-title" style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>{t.note.title}</h2>
         <span style={{ fontSize: '1.2rem', color: '#00b368', fontWeight: 800, marginBottom: '24px', display: 'block' }}>{item.name}</span>
         <input autoFocus type="text" maxLength={80} aria-label={t.note.label} placeholder={t.note.label} value={note} onChange={event => setNote(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} style={{ width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '28px' }} />
         <div style={{ display: 'flex', gap: '12px' }}>
           <button onClick={onClose} className="btn-secondary" style={{ flex: 1, padding: '14px' }}>{t.note.cancel}</button>
           <button onClick={save} className="btn-pos" style={{ flex: 2, padding: '14px' }}>{t.note.save}</button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 };
 
@@ -241,7 +240,7 @@ export default function App() {
   const executeCorte = async (type) => {
     if (session?.token) {
       try {
-        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { enqueueDesktopOperation({ kind: 'cashout', payload: { type } }); return alert(t.alerts.cashoutQueued); } else throw e; }
+        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { enqueueDesktopOperation({ kind: 'cashout', payload: { type } }); return notify(t.alerts.cashoutQueued); } else throw e; }
         const report = result.z_report_ticket;
         setLastZReport({
           id: `Z-${Date.now().toString(36).toUpperCase()}`,
@@ -263,7 +262,7 @@ export default function App() {
       const report = closeLocalShift();
       setLastZReport(report);
       setLocalShift(null);
-      alert(format(t.alerts.shiftClosed, { id: report.id }));
+      notify(format(t.alerts.shiftClosed, { id: report.id }), 'success');
       setSession(null);
     } catch (error) {
       setConnectionError(error.message);
@@ -302,23 +301,23 @@ export default function App() {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let amountStr = window.prompt(format(t.alerts.settlePrompt, { table: targetAccount.table, total: money(targetAccount.total) }), targetAccount.total.toFixed(2));
+    let amountStr = await askText(format(t.alerts.settlePrompt, { table: targetAccount.table, total: money(targetAccount.total) }), { defaultValue: targetAccount.total.toFixed(2), inputMode: 'decimal' });
     if (amountStr === null) return;
     const amount = Number(amountStr);
-    if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return alert(t.alerts.invalidAmount);
+    if (isNaN(amount) || amount <= 0 || amount > targetAccount.total) return notify(t.alerts.invalidAmount, 'error');
     const isPartial = amount < targetAccount.total;
     let tip = 0;
     if (session?.token && !isPartial) {
-      const tipStr = window.prompt(format(t.alerts.tipPrompt, { total: money(amount) }), '0');
+      const tipStr = await askText(format(t.alerts.tipPrompt, { total: money(amount) }), { defaultValue: '0', inputMode: 'decimal' });
       if (tipStr === null) return;
       tip = Math.round(Number(tipStr) * 100) / 100;
-      if (!Number.isFinite(tip) || tip < 0) return alert(t.alerts.invalidAmount);
+      if (!Number.isFinite(tip) || tip < 0) return notify(t.alerts.invalidAmount, 'error');
     }
 
     // ponytail: The Human Webhook pattern. Instead of building complex infrastructure, we pause execution
     // and force the cashier to visually verify the terminal screen before wiping the order from the system.
     if (method === 'CARD') {
-      const approved = window.confirm(format(t.alerts.cardPrompt, { amount: money(amount + tip) }));
+      const approved = await ask(format(t.alerts.cardPrompt, { amount: money(amount + tip) }));
       if (!approved) return;
     }
     
@@ -351,7 +350,7 @@ export default function App() {
   const paySplitAccount = async (account, payments) => {
     const card = payments.filter(part => part.method === 'CARD').reduce((sum, part) => sum + part.amount + (part.tip || 0), 0);
     // Same human check as a single card payment: the cashier confirms the terminal approved the card part.
-    if (card > 0 && !window.confirm(format(t.alerts.cardPrompt, { amount: money(card) }))) return;
+    if (card > 0 && !await ask(format(t.alerts.cardPrompt, { amount: money(card) }))) return;
     let settled = null;
     try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
     setAccounts(current => current.filter(entry => entry.id !== account.id));
@@ -360,7 +359,7 @@ export default function App() {
   };
 
   const voidAccount = async (id) => {
-    const reason = window.prompt(t.alerts.voidPrompt)?.trim();
+    const reason = await askText(t.alerts.voidPrompt, { confirmLabel: t.accounts.voidOrder });
     if (!reason) return;
     try {
       await voidCloudOrder(session.token, id, reason);
@@ -404,14 +403,14 @@ export default function App() {
     }
   };
 
-  const handleAdjustTotal = (id) => {
+  const handleAdjustTotal = async (id) => {
     const targetAccount = accounts.find(a => a.id === id);
     if (!targetAccount) return;
 
-    let newTotalStr = window.prompt(format(t.alerts.adjustPrompt, { table: targetAccount.table, total: money(targetAccount.total) }), targetAccount.total.toFixed(2));
+    let newTotalStr = await askText(format(t.alerts.adjustPrompt, { table: targetAccount.table, total: money(targetAccount.total) }), { defaultValue: targetAccount.total.toFixed(2), inputMode: 'decimal' });
     if (newTotalStr === null) return;
     const newTotal = Number(newTotalStr);
-    if (isNaN(newTotal) || newTotal < 0) return alert(t.alerts.invalidAmount);
+    if (isNaN(newTotal) || newTotal < 0) return notify(t.alerts.invalidAmount, 'error');
     
     if (session?.offline) {
       // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt.
@@ -419,13 +418,13 @@ export default function App() {
       updateLocalOrder(id, updatedItems, newTotal);
       setAccounts(accounts.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
     } else {
-      alert(t.alerts.noCloudAdjust);
+      notify(t.alerts.noCloudAdjust);
     }
   };
 
-  const handleRefund = (id) => {
+  const handleRefund = async (id) => {
     if (!can('SETTLE_ORDER')) return;
-    if (!window.confirm(t.alerts.refundConfirm)) return;
+    if (!await ask(t.alerts.refundConfirm, { danger: true })) return;
     
     if (session?.offline) {
       try {
@@ -433,10 +432,10 @@ export default function App() {
         setShiftStats(getLocalShiftStats());
         setTransactionHistory(listSettledLocalOrders());
       } catch (e) {
-        alert(e.message);
+        notify(e.message, 'error');
       }
     } else {
-      alert(t.alerts.cloudRefundsWeb);
+      notify(t.alerts.cloudRefundsWeb);
     }
   };
 
@@ -621,7 +620,7 @@ export default function App() {
                 }
                 setReceipt(settled);
               } catch (e) {
-                alert(e.message);
+                notify(e.message, 'error');
               }
             }}
           />
@@ -765,7 +764,7 @@ export default function App() {
                                   <span onClick={(e) => {
                                     e.stopPropagation();
                                     if (!session?.offline && acc.lines?.length) return removeCloudLine(acc, idx);
-                                    if (!session?.offline) return alert(t.alerts.noCloudRemove);
+                                    if (!session?.offline) return notify(t.alerts.noCloudRemove);
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
                                     setAccounts(accounts.map(a => a.id === acc.id ? { ...a, items: updatedItems } : a));
@@ -994,9 +993,8 @@ export default function App() {
         />
       )}
       {shiftModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.85)', display: 'grid', placeItems: 'center' }}>
-          <div className="glass-panel" style={{ width: '420px', padding: '32px' }}>
-            <h2 style={{ marginBottom: '8px' }}>{localShift ? t.shift.active : t.shift.start}</h2>
+        <Dialog onClose={() => { setShiftModalOpen(false); setShiftError(''); }} aria-labelledby="shift-title" className="glass-panel" style={{ width: '420px', padding: '32px' }}>
+            <h2 id="shift-title" style={{ marginBottom: '8px' }}>{localShift ? t.shift.active : t.shift.start}</h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '18px' }}>
               {localShift ? format(t.shift.started, { time: new Date(localShift.openedAt).toLocaleString() }) : t.shift.enterPin}
             </p>
@@ -1042,8 +1040,7 @@ export default function App() {
                 }
               }} className="btn-pos" style={{ flex: 2, padding: '12px' }}>{t.shift.startButton}</button>}
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
       <SetupWizard session={session} onCatalogChange={setMenuItems} />
     </div>

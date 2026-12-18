@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { money } from '../money.js';
 import { useI18n } from '../i18n.jsx';
+import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline values as the other desktop dialogs; the desktop app has no spacing tokens.
 /** Picks a menu item's priced add-ons (one per single-choice group, any number otherwise). The server prices them again. */
@@ -21,8 +22,7 @@ export default function OptionPicker({ item, onAdd, onClose }) {
   const ordered = () => groups.flatMap(group => group.options.filter(option => isPicked(group, option)).map(option => ({ group: group.name, option: option.name, price: Number(option.price) || 0 })));
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 9999, overflowY: 'auto' }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="options-title" onSubmit={event => { event.preventDefault(); onAdd(ordered()); }} className="glass-box" style={{ maxWidth: '480px', width: '100%', padding: '32px', display: 'grid', gap: '18px' }}>
+    <Dialog as="form" onClose={onClose} aria-labelledby="options-title" onSubmit={event => { event.preventDefault(); onAdd(ordered()); }} className="glass-box" style={{ maxWidth: '480px', width: '100%', padding: '32px', display: 'grid', gap: '18px' }}>
         <h2 id="options-title" style={{ margin: 0 }}>{item.name}</h2>
         {groups.map(group => (
           <fieldset key={group.name} style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: '6px' }}>
@@ -43,8 +43,7 @@ export default function OptionPicker({ item, onAdd, onClose }) {
             <button type="submit" className="btn-pos" disabled={missing.length > 0} style={{ padding: '12px 18px', minHeight: '44px', opacity: missing.length ? 0.5 : 1 }}>{t.options.add}</button>
           </div>
         </div>
-      </form>
-    </div>
+    </Dialog>
   );
 }
 // ds-allow-hardcode:end

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '../i18n.jsx';
 import { COMMON_CURRENCIES, setCurrency } from '../money.js';
 import { addLocalMenuItem, getLocalCatalog, setLocalBusinessName } from '../localPos.js';
+import { Dialog } from './ui/index.jsx';
 
 const DONE_KEY = 'merchantgo.setup_done';
 const EMPTY_ITEMS = [{ name: '', price: '' }, { name: '', price: '' }, { name: '', price: '' }];
@@ -49,8 +50,7 @@ export default function SetupWizard({ session, onCatalogChange }) {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 9999, overflowY: 'auto' }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="setup-title" onSubmit={finish} className="glass-box" style={{ maxWidth: '480px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
+    <Dialog as="form" onClose={close} aria-labelledby="setup-title" onSubmit={finish} className="glass-box" style={{ maxWidth: '480px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
         <div>
           <h2 id="setup-title" style={{ margin: '0 0 6px' }}>{t.setup.title}</h2>
           <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.setup.intro}</p>
@@ -78,8 +78,7 @@ export default function SetupWizard({ session, onCatalogChange }) {
           <button type="button" className="btn-secondary" onClick={close} style={{ padding: '12px 18px' }}>{t.setup.skip}</button>
           <button type="submit" className="btn-pos" style={{ padding: '12px 18px' }}>{t.setup.finish}</button>
         </div>
-      </form>
-    </div>
+    </Dialog>
   );
 }
 // ds-allow-hardcode:end

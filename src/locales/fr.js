@@ -152,6 +152,7 @@ export default {
   split: { action: 'Partager le paiement', title: 'Partager le paiement', part: 'Partie', method: 'Moyen de paiement', cash: 'Espèces', card: 'Carte', amount: 'Montant', tip: 'Pourboire', remove: 'Retirer la partie', addPart: 'Ajouter une partie', evenly: 'Partager à parts égales', left: 'Reste à payer', pay: 'Enregistrer les paiements', cancel: 'Annuler' },
   options: { required: 'obligatoire', optional: 'facultatif', add: 'Ajouter à la commande', cancel: 'Annuler' },
   transfer: { title: 'Transférer', to: 'Passer cette commande à', loading: 'Chargement du personnel…', nobody: "Pas encore d'autre membre du personnel. Ajoutez-en dans l'app web.", confirm: 'Transférer', cancel: 'Annuler' },
+  ui: { ok: 'OK', cancel: 'Annuler', close: 'Fermer' },
   receipt: { discount: 'Remise', tip: 'Pourboire', totalPaid: 'Total payé', title: 'Reçu', show: 'Reçu', order: 'Commande', subtotal: 'Sous-total', tax: 'Taxe', total: 'Total', taxIncluded: 'Taxe incluse', paidBy: 'Payé par', cash: 'Espèces', card: 'Carte', thanks: 'Merci !', print: 'Imprimer ou enregistrer en PDF', close: 'Terminé' },
   setup: {
     title: "Configurez votre caisse",

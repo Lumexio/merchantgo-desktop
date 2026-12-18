@@ -152,6 +152,7 @@ export default {
   split: { action: 'Split payment', title: 'Split payment', part: 'Part', method: 'Payment method', cash: 'Cash', card: 'Card', amount: 'Amount', tip: 'Tip', remove: 'Remove part', addPart: 'Add part', evenly: 'Split evenly', left: 'Left to pay', pay: 'Record payments', cancel: 'Cancel' },
   options: { required: 'required', optional: 'optional', add: 'Add to order', cancel: 'Cancel' },
   transfer: { title: 'Transfer', to: 'Move this order to', loading: 'Loading staff…', nobody: 'No other staff members yet. Add them in the web app.', confirm: 'Transfer', cancel: 'Cancel' },
+  ui: { ok: 'OK', cancel: 'Cancel', close: 'Close' },
   receipt: { discount: 'Discount', tip: 'Tip', totalPaid: 'Total paid', title: 'Receipt', show: 'Receipt', order: 'Order', subtotal: 'Subtotal', tax: 'Tax', total: 'Total', taxIncluded: 'Includes tax', paidBy: 'Paid by', cash: 'Cash', card: 'Card', thanks: 'Thank you!', print: 'Print or save PDF', close: 'Done' },
   setup: {
     title: "Set up your register",

@@ -152,6 +152,7 @@ export default {
   split: { action: 'Dividir pago', title: 'Dividir pago', part: 'Parte', method: 'Método de pago', cash: 'Efectivo', card: 'Tarjeta', amount: 'Monto', tip: 'Propina', remove: 'Quitar parte', addPart: 'Agregar parte', evenly: 'Dividir en partes iguales', left: 'Falta por pagar', pay: 'Registrar pagos', cancel: 'Cancelar' },
   options: { required: 'obligatorio', optional: 'opcional', add: 'Agregar a la orden', cancel: 'Cancelar' },
   transfer: { title: 'Transferir', to: 'Pasar esta orden a', loading: 'Cargando personal…', nobody: 'Aún no hay más personal. Agrégalo en la app web.', confirm: 'Transferir', cancel: 'Cancelar' },
+  ui: { ok: 'Aceptar', cancel: 'Cancelar', close: 'Cerrar' },
   receipt: { discount: 'Descuento', tip: 'Propina', totalPaid: 'Total pagado', title: 'Recibo', show: 'Recibo', order: 'Orden', subtotal: 'Subtotal', tax: 'Impuesto', total: 'Total', taxIncluded: 'Incluye impuesto', paidBy: 'Pagado con', cash: 'Efectivo', card: 'Tarjeta', thanks: '¡Gracias!', print: 'Imprimir o guardar PDF', close: 'Listo' },
   setup: {
     title: "Configura tu caja",

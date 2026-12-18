@@ -1,5 +1,6 @@
 import { money } from '../money.js';
 import { useI18n } from '../i18n.jsx';
+import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- a receipt is paper: black on white in every theme so it prints and saves as PDF legibly.
 const paper = { background: '#fff', color: '#000', padding: '24px', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.95rem', lineHeight: 1.5 };
@@ -18,8 +19,7 @@ export default function Receipt({ order, settings, onClose }) {
   const rate = order.tax_rate ? ` ${order.tax_rate}%` : '';
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 9999, overflowY: 'auto' }}>
-      <div role="dialog" aria-modal="true" aria-label={t.receipt.title} style={{ maxWidth: '380px', width: '100%', display: 'grid', gap: '16px' }}>
+    <Dialog onClose={onClose} aria-label={t.receipt.title} style={{ maxWidth: '380px', width: '100%', display: 'grid', gap: '16px' }}>
         <div className="print-area" style={paper}>
           {settings?.business_name && <strong style={{ display: 'block', textAlign: 'center', fontSize: '1.1rem' }}>{settings.business_name}</strong>}
           {settings?.address && <div style={{ textAlign: 'center' }}>{settings.address}</div>}
@@ -47,8 +47,7 @@ export default function Receipt({ order, settings, onClose }) {
           <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.receipt.close}</button>
           <button type="button" className="btn-pos" onClick={() => window.print()} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.receipt.print}</button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 // ds-allow-hardcode:end

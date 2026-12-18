@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n.jsx';
+import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline field values as the setup wizard; the desktop app has no spacing tokens.
 const field = { padding: '12px', minHeight: '44px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
@@ -25,8 +26,7 @@ export default function DiscountDialog({ order, onApply, onClose }) {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 9999 }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="discount-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '420px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
+    <Dialog as="form" onClose={onClose} aria-labelledby="discount-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '420px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
         <h2 id="discount-title" style={{ margin: 0 }}>{t.discount.title} {order.table}</h2>
         <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'flex', gap: '20px' }}>
           <legend style={{ marginBottom: '8px', color: 'var(--text-muted)' }}>{t.discount.type}</legend>
@@ -47,8 +47,7 @@ export default function DiscountDialog({ order, onApply, onClose }) {
           <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.discount.cancel}</button>
           <button type="submit" className="btn-pos" disabled={saving || !reason.trim()} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.discount.apply}</button>
         </div>
-      </form>
-    </div>
+    </Dialog>
   );
 }
 // ds-allow-hardcode:end

@@ -152,6 +152,7 @@ export default {
   split: { action: 'Разделить оплату', title: 'Разделить оплату', part: 'Часть', method: 'Способ оплаты', cash: 'Наличные', card: 'Карта', amount: 'Сумма', tip: 'Чаевые', remove: 'Убрать часть', addPart: 'Добавить часть', evenly: 'Поровну', left: 'Осталось оплатить', pay: 'Записать оплату', cancel: 'Отмена' },
   options: { required: 'обязательно', optional: 'необязательно', add: 'Добавить в заказ', cancel: 'Отмена' },
   transfer: { title: 'Передать', to: 'Передать заказ', loading: 'Загрузка сотрудников…', nobody: 'Других сотрудников пока нет. Добавьте их в веб-приложении.', confirm: 'Передать', cancel: 'Отмена' },
+  ui: { ok: 'ОК', cancel: 'Отмена', close: 'Закрыть' },
   receipt: { discount: 'Скидка', tip: 'Чаевые', totalPaid: 'Всего оплачено', title: 'Чек', show: 'Чек', order: 'Заказ', subtotal: 'Подытог', tax: 'Налог', total: 'Итого', taxIncluded: 'Включая налог', paidBy: 'Оплата', cash: 'Наличные', card: 'Карта', thanks: 'Спасибо!', print: 'Печать или PDF', close: 'Готово' },
   setup: {
     title: "Настройка кассы",

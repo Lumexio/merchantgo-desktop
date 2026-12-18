@@ -326,7 +326,7 @@ export default function App() {
         if (isPartial) throw new Error(t.alerts.noPartial);
         let settled = null;
         try { settled = (await settleCloudOrder(session.token, id, method, tip))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip } }); else throw e; }
-        setAccounts(accounts.filter(account => account.id !== id));
+        setAccounts(current => current.filter(account => account.id !== id));
         setReceipt(settled || { ...targetAccount, tip, payment_method: method, settled_at: new Date().toISOString() });
       }
       else if (session?.offline) {
@@ -336,9 +336,9 @@ export default function App() {
         setTransactionHistory(listSettledLocalOrders());
         
         if (isPartial) {
-          setAccounts(accounts.map(account => account.id === id ? { ...account, total: remainder } : account));
+          setAccounts(current => current.map(account => account.id === id ? { ...account, total: remainder } : account));
         } else {
-          setAccounts(accounts.filter(account => account.id !== id));
+          setAccounts(current => current.filter(account => account.id !== id));
           setReceipt({ id, items: targetAccount.items, total: targetAccount.total, payment_method: method, settled_at: new Date().toISOString() });
         }
       }
@@ -363,7 +363,7 @@ export default function App() {
     if (!reason) return;
     try {
       await voidCloudOrder(session.token, id, reason);
-      setAccounts(accounts.filter(account => account.id !== id));
+      setAccounts(current => current.filter(account => account.id !== id));
     } catch (error) {
       setConnectionError(error.message);
     }
@@ -416,7 +416,7 @@ export default function App() {
       // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt.
       const updatedItems = [...targetAccount.items, `[MANUAL ADJUSTMENT: ${money(newTotal)}]`];
       updateLocalOrder(id, updatedItems, newTotal);
-      setAccounts(accounts.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
+      setAccounts(current => current.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
     } else {
       notify(t.alerts.noCloudAdjust);
     }

@@ -31,7 +31,7 @@ describe('tips and discounts', () => {
   it('takes an optional tip at the cloud register and charges it apart from the sale', async () => {
     const onSettle = vi.fn();
     const view = await render(<RegisterView menuItems={latte} session={{ token: 't' }} onSettle={onSettle} />);
-    await act(async () => { [...view.querySelectorAll('div')].filter(div => div.textContent === `LatteCoffee${money(20)}`).at(-1).click(); });
+    await act(async () => { [...view.querySelectorAll('button')].filter(tile => tile.textContent === `LatteCoffee${money(20)}`).at(-1).click(); });
     await act(async () => { button(view, '15%').click(); });
     expect(view.textContent).toContain(`Total with tip:${money(23)}`);
     await act(async () => { button(view, 'Record card payment').click(); });

@@ -140,7 +140,7 @@ describe('card payments', () => {
         menuItems: [{ id: 'm1', name: 'Latte', category: 'Coffee', price: 3.5 }], session: {}, onSettle,
       }));
     });
-    await act(async () => { [...container.querySelectorAll('div')].filter(div => div.textContent === 'LatteCoffee$3.50').at(-1).click(); });
+    await act(async () => { [...container.querySelectorAll('button')].filter(tile => tile.textContent === 'LatteCoffee$3.50').at(-1).click(); });
     await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent.includes('Record card payment')).click(); });
     expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 3.5 }));
     expect(fetchMock).not.toHaveBeenCalled();
@@ -166,7 +166,7 @@ describe('card payments', () => {
         session: { settings: { currency: 'USD', tax_rate: 16, prices_include_tax: false } }, onSettle,
       }));
     });
-    await act(async () => { [...container.querySelectorAll('div')].filter(div => div.textContent.startsWith('LatteCoffee')).at(-1).click(); });
+    await act(async () => { [...container.querySelectorAll('button')].filter(tile => tile.textContent.startsWith('LatteCoffee')).at(-1).click(); });
     expect(container.textContent).toContain('Tax:');
     await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent.includes('Record card payment')).click(); });
     expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ method: 'CARD', total: 11.6, tax: 1.6 }));

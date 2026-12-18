@@ -28,7 +28,7 @@ describe('menu add-ons at the register', () => {
     const view = document.createElement('div');
     document.body.appendChild(view);
     await act(async () => { createRoot(view).render(<RegisterView menuItems={[latte]} session={{ token: 't' }} onSettle={onSettle} />); });
-    await act(async () => { [...view.querySelectorAll('div')].filter(div => div.textContent === `LatteCoffee${money(3)}`).at(-1).click(); });
+    await act(async () => { [...view.querySelectorAll('button')].filter(tile => tile.textContent === `LatteCoffee${money(3)}`).at(-1).click(); });
 
     expect(view.querySelector('[role="dialog"]')).not.toBeNull();
     expect(button(view, 'Add to order').disabled).toBe(true);
@@ -49,7 +49,7 @@ describe('menu add-ons at the register', () => {
     document.body.appendChild(view);
     const tea = { id: 'm2', name: 'Tea', category: 'Tea', price: 2 };
     await act(async () => { createRoot(view).render(<RegisterView menuItems={[tea]} session={{}} onSettle={vi.fn()} />); });
-    await act(async () => { [...view.querySelectorAll('div')].filter(div => div.textContent === `TeaTea${money(2)}`).at(-1).click(); });
+    await act(async () => { [...view.querySelectorAll('button')].filter(tile => tile.textContent === `TeaTea${money(2)}`).at(-1).click(); });
     expect(view.querySelector('[role="dialog"]')).toBeNull();
     expect(view.textContent).toContain('1x Tea');
   });

@@ -57,21 +57,24 @@ export default function RegisterView({ menuItems, session, onSettle }) {
 
   return (
     <div style={{ display: 'flex', gap: '20px', height: '100%' }}>
+      <h1 className="sr-only">{t.header.register}</h1>
       {/* Menu Area */}
       <div style={{ flex: 2, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '16px', alignContent: 'start' }}>
         {menuItems.map(item => (
-          <div 
-            key={item.id} 
+          // A button, so keyboards and USB keypads can ring items up (Enter or Space), and the name is read out.
+          <button
+            type="button"
+            key={item.id}
             onClick={() => addToCart(item)}
-            className="glass-box" 
-            style={{ padding: '20px', cursor: 'pointer', borderTop: '3px solid var(--primary)', transition: 'transform 0.1s' }}
+            className="glass-box"
+            style={{ padding: '20px', cursor: 'pointer', borderTop: '3px solid var(--primary)', transition: 'transform 0.1s', textAlign: 'left', color: 'inherit', font: 'inherit' }}
             onMouseDown={e => e.currentTarget.style.transform = 'scale(0.95)'}
             onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
           >
-            <div style={{ fontWeight: 800, marginBottom: '8px' }}>{item.name}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>{item.category}</div>
-            <div style={{ color: 'var(--accent-success)', fontWeight: 800 }}>{money(Number(item.price))}</div>
-          </div>
+            <span style={{ display: 'block', fontWeight: 800, marginBottom: '8px' }}>{item.name}</span>
+            <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>{item.category}</span>
+            <span style={{ display: 'block', color: 'var(--accent-success)', fontWeight: 800 }}>{money(Number(item.price))}</span>
+          </button>
         ))}
         {menuItems.length === 0 && (
           <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>

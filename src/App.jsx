@@ -85,7 +85,7 @@ const LocalPinGate = ({ onAuthenticate }) => {
     }
   };
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0c10', display: 'grid', placeItems: 'center', color: 'var(--text-main)' }}>
+    <main style={{ minHeight: '100vh', background: '#0a0c10', display: 'grid', placeItems: 'center', color: 'var(--text-main)' }}>
       <div className="glass-panel" style={{ width: '380px', padding: '36px', textAlign: 'center' }}>
         <h1 style={{ marginBottom: '8px' }}>{t.lock.title}</h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>{t.lock.body}</p>
@@ -106,7 +106,7 @@ const LocalPinGate = ({ onAuthenticate }) => {
         />
         {error && <p style={{ color: 'var(--accent-error)', marginBottom: '12px' }}>{error}</p>}
       </div>
-    </div>
+    </main>
   );
 };
 
@@ -441,7 +441,7 @@ export default function App() {
 
   if (isFirstLaunch) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#0a0c10', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <main style={{ minHeight: '100vh', backgroundColor: '#0a0c10', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ background: 'rgba(24, 25, 33, 0.75)', padding: '40px', borderRadius: '16px', border: '1px solid var(--border-glass)', width: '100%', maxWidth: '400px', textAlign: 'center' }}>
           <h1 style={{ fontSize: '2.4rem', marginBottom: '8px', color: 'var(--accent-success)' }}>MerchantGo</h1>
           <p style={{ color: '#9496a3', marginBottom: '32px' }}>{t.start.tagline}</p>
@@ -450,8 +450,8 @@ export default function App() {
           
           {!isSettingUpOffline ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <input type="email" placeholder={t.start.ownerEmail} aria-label={t.start.ownerEmail} value={email} onChange={event => setEmail(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <input type="password" placeholder={t.start.password} aria-label={t.start.password} value={password} onChange={event => setPassword(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="email" autoComplete="email" placeholder={t.start.ownerEmail} aria-label={t.start.ownerEmail} value={email} onChange={event => setEmail(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
+              <input type="password" autoComplete="current-password" placeholder={t.start.password} aria-label={t.start.password} value={password} onChange={event => setPassword(event.target.value)} style={{ padding: '14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
               <button style={{ padding: '14px', borderRadius: '8px', border: 'none', background: 'var(--accent-success)', color: '#000', fontWeight: 700 }} onClick={connectAccount}>
                 {t.start.signIn}
               </button>
@@ -489,7 +489,7 @@ export default function App() {
             </div>
           )}
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -719,14 +719,14 @@ export default function App() {
                   const staffOrders = accounts.filter(a => a.server === staffName);
                   const total = staffOrders.reduce((s, a) => s + a.total, 0);
                   return (
-                    <div key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box" style={{ cursor: 'pointer', padding: '24px', borderTop: '4px solid var(--primary)', transition: 'transform 0.1s' }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'} onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}>
-                      <h3 style={{ fontSize: '1.4rem', marginBottom: '4px' }}>{staffName}</h3>
-                      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t.accounts.floorStaff}</p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <button type="button" key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box" style={{ textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '24px', borderTop: '4px solid var(--primary)', transition: 'transform 0.1s' }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'} onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}>
+                      <span style={{ display: 'block', fontSize: '1.4rem', fontWeight: 700, marginBottom: '4px' }}>{staffName}</span>
+                      <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t.accounts.floorStaff}</span>
+                      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>{format(t.accounts.activeOrders, { count: staffOrders.length })}</span>
                         <strong style={{ color: 'var(--accent-success)', fontSize: '1.2rem' }}>{money(total)}</strong>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   );
                 })}
                 {accounts.length === 0 && <div style={{ gridColumn: '1 / -1', padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>{t.accounts.noFloorOrders}</div>}
@@ -758,17 +758,17 @@ export default function App() {
                           <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.92rem', color: '#ddd' }}>
                             {acc.items.map((i, idx) => (
                               <li key={idx} style={{ padding: '6px 10px', borderRadius: '6px', background: 'var(--glass-overlay)', transition: 'background 0.2s', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', flex: 1 }}>▪ {i}</span>
+                                <span style={{ flex: 1 }}>{i}</span>
                                 <div style={{ display: 'flex', gap: '8px' }}>
-                                  <span onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '2px 8px', background: 'rgba(0,255,102,0.1)', borderRadius: '4px' }}>{t.accounts.note}</span>
-                                  <span onClick={(e) => {
+                                  <button type="button" aria-label={`${t.accounts.note}: ${i}`} onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '4px 10px', background: 'rgba(0,255,102,0.1)', border: 'none', borderRadius: '4px' }}>{t.accounts.note}</button>
+                                  <button type="button" aria-label={format(t.accounts.removeItem, { item: i })} onClick={(e) => {
                                     e.stopPropagation();
                                     if (!session?.offline && acc.lines?.length) return removeCloudLine(acc, idx);
                                     if (!session?.offline) return notify(t.alerts.noCloudRemove);
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
                                     setAccounts(accounts.map(a => a.id === acc.id ? { ...a, items: updatedItems } : a));
-                                  }} style={{ cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent-error, #ff4444)', fontWeight: 800, padding: '2px 8px', background: 'rgba(255,68,68,0.1)', borderRadius: '4px' }}>X</span>
+                                  }} style={{ cursor: 'pointer', minWidth: '32px', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-error, #ff4444)', fontWeight: 800, padding: '4px 10px', background: 'rgba(255,68,68,0.1)', border: 'none', borderRadius: '4px' }}><span aria-hidden="true">X</span></button>
                                 </div>
                               </li>
                             ))}

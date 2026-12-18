@@ -30,7 +30,7 @@ describe('UI review quick fixes (desktop)', () => {
     document.body.appendChild(view);
     const latte = { id: 'm1', name: 'Latte', category: 'Café', price: 65 };
     await act(async () => { createRoot(view).render(<RegisterView menuItems={[latte]} session={{ settings: { currency: 'MXN', tax_rate: 16, prices_include_tax: false } }} onSettle={vi.fn()} />); });
-    await act(async () => { [...view.querySelectorAll('div')].filter(div => div.textContent === `LatteCafé${money(65)}`).at(-1).click(); });
+    await act(async () => { [...view.querySelectorAll('button')].filter(tile => tile.textContent === `LatteCafé${money(65)}`).at(-1).click(); });
     const labels = [...view.querySelectorAll('button')].map(b => b.textContent);
     expect(labels).toEqual(expect.arrayContaining([money(76), money(80), money(100)]));
     expect(labels).not.toContain('$20');

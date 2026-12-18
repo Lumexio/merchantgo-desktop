@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { shownName } from '../names.js';
 import { useI18n } from '../i18n.jsx';
 import { Dialog } from './ui/index.jsx';
 
@@ -24,7 +25,7 @@ export default function TransferDialog({ order, names, onPick, onClose }) {
 
   return (
     <Dialog as="form" onClose={onClose} aria-labelledby="transfer-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '420px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
-        <h2 id="transfer-title" style={{ margin: 0 }}>{t.transfer.title} {order.table}</h2>
+        <h2 id="transfer-title" style={{ margin: 0 }}>{t.transfer.title} {shownName(order.table, t)}</h2>
         {names === null && <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.transfer.loading}</p>}
         {names !== null && choices.length === 0 && <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.transfer.nobody}</p>}
         <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: '4px' }}>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { shownName } from '../names.js';
 import { useI18n } from '../i18n.jsx';
 import { Dialog } from './ui/index.jsx';
 
@@ -27,7 +28,7 @@ export default function DiscountDialog({ order, onApply, onClose }) {
 
   return (
     <Dialog as="form" onClose={onClose} aria-labelledby="discount-title" onSubmit={submit} className="glass-box" style={{ maxWidth: '420px', width: '100%', padding: '32px', display: 'grid', gap: '16px' }}>
-        <h2 id="discount-title" style={{ margin: 0 }}>{t.discount.title} {order.table}</h2>
+        <h2 id="discount-title" style={{ margin: 0 }}>{t.discount.title} {shownName(order.table, t)}</h2>
         <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'flex', gap: '20px' }}>
           <legend style={{ marginBottom: '8px', color: 'var(--text-muted)' }}>{t.discount.type}</legend>
           {[['PERCENT', t.discount.percent], ['AMOUNT', t.discount.amount]].map(([key, label]) => (

@@ -49,6 +49,7 @@ import TransferDialog from './components/TransferDialog.jsx';
 import BranchSwitcher from './components/BranchSwitcher.jsx';
 import { Dialog, ask, askText, notify } from './components/ui/index.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
+import { planName, shownName } from './names.js';
 
 // A free kitchen note on a ticket line; the menu has no priced extras.
 const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
@@ -56,7 +57,7 @@ const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
   const [note, setNote] = useState('');
   const save = () => {
     const trimmed = note.trim().slice(0, 80);
-    onConfirm(trimmed ? `${item.name} (${trimmed})` : item.name);
+    onConfirm(trimmed ? `${item.name} (${trimmed})` : item.name, trimmed);
   };
 
   return (
@@ -113,7 +114,7 @@ const LocalPinGate = ({ onAuthenticate }) => {
 const STATION_CODE_KEY = 'merchantgo.desktop.stationCode';
 
 export default function App() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [isFirstLaunch, setIsFirstLaunch] = useState(() => !hasLocalRegister());
   const [isSettingUpOffline, setIsSettingUpOffline] = useState(false);
   const [localAdminName, setLocalAdminName] = useState('');
@@ -390,17 +391,34 @@ export default function App() {
   };
 
   // Removing an item from a cloud order is a manager action on the server; the change stays in the order's history.
-  const removeCloudLine = async (account, index) => {
-    const lines = account.lines.filter((_, i) => i !== index).map(({ menu_item_id, qty, note, options }) => ({
-      menu_item_id, qty, ...(note ? { note } : {}), ...(options?.length ? { options: options.map(({ group, option }) => ({ group, option })) } : {}),
-    }));
-    if (!lines.length) return setConnectionError(t.alerts.voidInstead);
+  // Cloud order lines are changed on the server, which reprices them and keeps the change in the order's history.
+  const saveCloudLines = async (account, lines) => {
     try {
-      const { order } = await editCloudOrder(session.token, account.id, lines);
+      const { order } = await editCloudOrder(session.token, account.id, lines.map(({ menu_item_id, qty, note, options }) => ({
+        menu_item_id, qty, ...(note ? { note } : {}), ...(options?.length ? { options: options.map(({ group, option }) => ({ group, option })) } : {}),
+      })));
       setAccounts(current => current.map(entry => entry.id === order.id ? { ...entry, ...order, server: order.waiter } : entry));
     } catch (error) {
       setConnectionError(error.message);
     }
+  };
+
+  const removeCloudLine = (account, index) => {
+    const lines = account.lines.filter((_, i) => i !== index);
+    if (!lines.length) return setConnectionError(t.alerts.voidInstead);
+    return saveCloudLines(account, lines);
+  };
+
+  const saveNote = async ({ accId, itemIdx }, label, note) => {
+    const account = accounts.find(a => a.id === accId);
+    setActiveDesktopMod(null);
+    if (!account) return;
+    if (!session?.offline && account.lines?.length) {
+      return saveCloudLines(account, account.lines.map((line, i) => (i === itemIdx ? { ...line, note } : line)));
+    }
+    const items = account.items.map((item, i) => (i === itemIdx ? label : item));
+    if (session?.offline) updateLocalOrder(account.id, items, account.total);
+    setAccounts(current => current.map(a => (a.id === accId ? { ...a, items } : a)));
   };
 
   const handleAdjustTotal = async (id) => {
@@ -412,14 +430,10 @@ export default function App() {
     const newTotal = Number(newTotalStr);
     if (isNaN(newTotal) || newTotal < 0) return notify(t.alerts.invalidAmount, 'error');
     
-    if (session?.offline) {
-      // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt.
-      const updatedItems = [...targetAccount.items, `[MANUAL ADJUSTMENT: ${money(newTotal)}]`];
-      updateLocalOrder(id, updatedItems, newTotal);
-      setAccounts(current => current.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
-    } else {
-      notify(t.alerts.noCloudAdjust);
-    }
+    // ponytail: Minimal offline override. Log it to the ticket so it shows on the receipt. Cloud orders use Discount.
+    const updatedItems = [...targetAccount.items, `[MANUAL ADJUSTMENT: ${money(newTotal)}]`];
+    updateLocalOrder(id, updatedItems, newTotal);
+    setAccounts(current => current.map(a => a.id === id ? { ...a, total: newTotal, items: updatedItems } : a));
   };
 
   const handleRefund = async (id) => {
@@ -527,7 +541,7 @@ export default function App() {
             <span style={{ fontSize: '1.35rem', fontWeight: 800, fontFamily: 'Outfit', display: 'block' }}>
               MERCHANT<span style={{ color: 'var(--primary)' }}>GO</span> <span style={{ fontSize: '0.65rem', backgroundColor: 'rgba(var(--primary-rgb, 255, 107, 0), 0.15)', color: 'var(--primary)', padding: '3px 8px', borderRadius: '6px' }}>{t.header.badge}</span>
             </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t.header.consoleUser}: <strong>{session?.name} ({session?.role})</strong> • {t.header.plan}: <strong>{session?.plan}</strong></span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t.header.consoleUser} <strong>{session?.name}</strong> ({t.roles[session?.role] || session?.role}) • {t.header.plan}: <strong>{planName(session?.plan)}</strong></span>
           </div>
         </div>
 
@@ -652,8 +666,8 @@ export default function App() {
               )}
             </div>
 
-            {/* CASHIER DASHBOARD (US-3.1 & US-3.2) */}
-            <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
+            {/* CASHIER DASHBOARD (US-3.1 & US-3.2): offline shift totals; cloud totals live in the web Dashboard. */}
+            {session?.offline && <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
               <div className="glass-box" style={{ flex: 1, padding: '24px', background: 'linear-gradient(135deg, rgba(0, 255, 102, 0.05), transparent)' }}>
                 <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>{t.accounts.shiftSales}</h3>
                 <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-success)' }}>{money(shiftStats.totalSales)}</div>
@@ -669,7 +683,7 @@ export default function App() {
                   )) : <span style={{ color: 'var(--text-muted)' }}>{t.accounts.noSettled}</span>}
                 </div>
               </div>
-            </div>
+            </div>}
 
               {/* TRANSACTION HISTORY (US-4.4) */}
               {transactionHistory.length > 0 && (
@@ -690,12 +704,12 @@ export default function App() {
                       <tbody>
                         {transactionHistory.slice().reverse().map(txn => (
                             <tr key={txn.id} style={{ borderTop: '1px solid var(--border-glass)', opacity: txn.status === 'REFUNDED' ? 0.5 : 1 }}>
-                              <td style={{ padding: '16px', color: 'var(--text-muted)' }}>{new Date(txn.settledAt).toLocaleTimeString()}</td>
-                              <td style={{ padding: '16px', fontWeight: 600 }}>{txn.table}</td>
+                              <td style={{ padding: '16px', color: 'var(--text-muted)' }}>{new Date(txn.settledAt).toLocaleTimeString(lang)}</td>
+                              <td style={{ padding: '16px', fontWeight: 600 }}>{shownName(txn.table, t)}</td>
                               <td style={{ padding: '16px' }}>{txn.operatorName}</td>
                               <td style={{ padding: '16px' }}>
                                 <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '0.8rem', background: txn.paymentMethod === 'CASH' ? 'rgba(0, 255, 102, 0.1)' : 'rgba(33, 150, 243, 0.1)', color: txn.paymentMethod === 'CASH' ? 'var(--accent-success)' : '#2196F3' }}>
-                                  {txn.paymentMethod}
+                                  {t.methods[txn.paymentMethod] || txn.paymentMethod}
                                 </span>
                               </td>
                               <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>{money(txn.total)}</td>
@@ -721,7 +735,6 @@ export default function App() {
                   return (
                     <button type="button" key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box" style={{ textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '24px', borderTop: '4px solid var(--primary)', transition: 'transform 0.1s' }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'} onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}>
                       <span style={{ display: 'block', fontSize: '1.4rem', fontWeight: 700, marginBottom: '4px' }}>{staffName}</span>
-                      <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>{t.accounts.floorStaff}</span>
                       <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>{format(t.accounts.activeOrders, { count: staffOrders.length })}</span>
                         <strong style={{ color: 'var(--accent-success)', fontSize: '1.2rem' }}>{money(total)}</strong>
@@ -742,10 +755,10 @@ export default function App() {
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                           <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', padding: '4px 12px', background: 'var(--border-glass)', borderRadius: '8px', fontFamily: 'Outfit' }}>
-                            {acc.table || acc.id}
+                            {shownName(acc.table, t) || acc.id}
                           </span>
                           <span style={{ fontSize: '0.8rem', fontWeight: 800, color: acc.status === 'READY_TO_PAY' ? 'var(--accent-success)' : 'var(--primary)' }}>
-                            {acc.status} • {acc.time}
+                            {acc.created_at ? new Date(acc.created_at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : ''}
                           </span>
                         </div>
 
@@ -773,9 +786,9 @@ export default function App() {
                               </li>
                             ))}
                           </ul>
-                          <button onClick={() => handleAdjustTotal(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', fontSize: '0.8rem', padding: '8px', border: '1px dashed var(--border-glass)' }}>
+                          {session?.offline && <button onClick={() => handleAdjustTotal(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', fontSize: '0.8rem', padding: '8px', border: '1px dashed var(--border-glass)' }}>
                             {t.accounts.adjust}
-                          </button>
+                          </button>}
                         </div>
                       </div>
 
@@ -887,7 +900,7 @@ export default function App() {
                   </p>
                 </div>
                 <button disabled={!can('GENERAL_CASHOUT')} onClick={() => executeCorte('GENERAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', opacity: can('GENERAL_CASHOUT') ? 1 : 0.5 }}>
-                  {can('GENERAL_CASHOUT') ? t.zreport.generalRun : t.zreport.generalLocked}
+                  {can('GENERAL_CASHOUT') ? t.zreport.generalRun : session?.plan === 'ENTERPRISE' ? t.zreport.generalLockedRole : t.zreport.generalLockedPlan}
                 </button>
               </div>
 
@@ -979,24 +992,14 @@ export default function App() {
         <DesktopModifierModal 
           item={{ name: activeDesktopMod.itemName }} 
           onClose={() => setActiveDesktopMod(null)} 
-          onConfirm={(newString) => {
-            const updated = [...accounts];
-            const accIndex = updated.findIndex(a => a.id === activeDesktopMod.accId);
-            const order = updated[accIndex];
-            order.items[activeDesktopMod.itemIdx] = newString;
-            if (session?.offline) {
-              updateLocalOrder(order.id, order.items, order.total);
-            }
-            setAccounts(updated);
-            setActiveDesktopMod(null);
-          }} 
+          onConfirm={(label, note) => saveNote(activeDesktopMod, label, note)}
         />
       )}
       {shiftModalOpen && (
         <Dialog onClose={() => { setShiftModalOpen(false); setShiftError(''); }} aria-labelledby="shift-title" className="glass-panel" style={{ width: '420px', padding: '32px' }}>
             <h2 id="shift-title" style={{ marginBottom: '8px' }}>{localShift ? t.shift.active : t.shift.start}</h2>
             <p style={{ color: 'var(--text-muted)', marginBottom: '18px' }}>
-              {localShift ? format(t.shift.started, { time: new Date(localShift.openedAt).toLocaleString() }) : t.shift.enterPin}
+              {localShift ? format(t.shift.started, { time: new Date(localShift.openedAt).toLocaleString(lang) }) : t.shift.enterPin}
             </p>
             {!localShift && <input autoFocus type="password" inputMode="numeric" value={shiftPin} onChange={async event => {
                 const newPin = event.target.value.replace(/\D/g, '').slice(0, 4);

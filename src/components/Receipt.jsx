@@ -9,7 +9,7 @@ const rule = { border: 'none', borderTop: '1px dashed #000', margin: '12px 0' };
 
 /** A customer receipt for one settled order. "Print" opens the system dialog, which can also save a PDF. */
 export default function Receipt({ order, settings, onClose }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tax = Number(order.tax) || 0;
   const tip = Number(order.tip) || 0;
   const discount = Number(order.discount?.amount) || 0;
@@ -24,7 +24,7 @@ export default function Receipt({ order, settings, onClose }) {
           {settings?.business_name && <strong style={{ display: 'block', textAlign: 'center', fontSize: '1.1rem' }}>{settings.business_name}</strong>}
           {settings?.address && <div style={{ textAlign: 'center' }}>{settings.address}</div>}
           <div style={{ textAlign: 'center' }}>{t.receipt.order} #{String(order.id || '').slice(-6)}</div>
-          {order.settled_at && <div style={{ textAlign: 'center' }}>{new Date(order.settled_at).toLocaleString()}</div>}
+          {order.settled_at && <div style={{ textAlign: 'center' }}>{new Date(order.settled_at).toLocaleString(lang)}</div>}
           <hr style={rule} />
           {(order.items || []).map((item, i) => <div key={i}>{item}</div>)}
           <hr style={rule} />

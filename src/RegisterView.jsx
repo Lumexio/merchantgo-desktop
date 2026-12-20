@@ -96,7 +96,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           {cart.length === 0 && <div style={{ color: 'var(--text-muted)', marginTop: '20px' }}>{t.register.emptyCart}</div>}
         </div>
         
-        <div style={{ padding: '20px', background: 'var(--bg-input)', borderRadius: '12px' }}>
+        <div style={{ padding: '20px', background: 'var(--bg-input)', borderRadius: 0 }}>
           {tax > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', marginBottom: '8px' }}>
               <span>{t.register.tax}</span>
@@ -111,7 +111,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           {session?.token && (
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
               <label style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1 }}>{t.register.tip}
-                <input type="number" min="0" step="any" value={tip} onChange={e => setTip(e.target.value)} style={{ flex: 1, minWidth: 0, padding: '10px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--glass-overlay)', color: 'var(--text-main)' }} />
+                <input type="number" min="0" step="any" value={tip} onChange={e => setTip(e.target.value)} style={{ flex: 1, minWidth: 0, padding: '10px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--glass-overlay)', color: 'var(--text-main)' }} />
               </label>
               {[10, 15, 20].map(percent => (
                 <button key={percent} type="button" onClick={() => setTip((Math.round(cartTotal * percent) / 100).toFixed(2))} className="btn-secondary" style={{ padding: '10px' }}>{percent}%</button>
@@ -131,7 +131,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                <button 
                  key={amt} 
                  onClick={() => setCashTendered(amt)}
-                 style={{ padding: '10px', background: cashTendered === amt ? '#00cc52' : 'var(--glass-overlay)', color: cashTendered === amt ? '#000' : 'var(--text-main)', border: 'none', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
+                 style={{ padding: '10px', background: cashTendered === amt ? '#00cc52' : 'var(--glass-overlay)', color: cashTendered === amt ? '#000' : 'var(--text-main)', border: 'none', borderRadius: 0, fontWeight: 800, cursor: 'pointer' }}
                >
                  {money(amt)}
                </button>

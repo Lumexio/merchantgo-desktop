@@ -4,7 +4,7 @@ import { useI18n } from '../i18n.jsx';
 import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline field values as the setup wizard; the desktop app has no spacing tokens.
-const field = { padding: '12px', minHeight: '44px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
+const field = { padding: '12px', minHeight: '44px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
 
 /** A manager discount on an open cloud order: an amount or a percent, with a required reason. The server checks the role. */
 export default function DiscountDialog({ order, onApply, onClose }) {

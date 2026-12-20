@@ -19,6 +19,7 @@ import {
   fetchStaffNames,
   BRANCH_KEY,
 } from './api/kdsService';
+import { TerminalPicker, payByCard, payCardParts } from './components/TerminalPayment.jsx';
 import RegisterView from './RegisterView';
 import {
   addLocalMenuItem,
@@ -315,18 +316,20 @@ export default function App() {
       if (!Number.isFinite(tip) || tip < 0) return notify(t.alerts.invalidAmount, 'error');
     }
 
-    // ponytail: The Human Webhook pattern. Instead of building complex infrastructure, we pause execution
-    // and force the cashier to visually verify the terminal screen before wiping the order from the system.
+    // Checked before any card is charged: cloud orders are paid in full.
+    if (session?.token && isPartial) return setConnectionError(t.alerts.noPartial);
+    // A terminal chosen on this register takes the card; otherwise the cashier confirms the terminal approved it.
+    let terminalChargeId;
     if (method === 'CARD') {
-      const approved = await ask(format(t.alerts.cardPrompt, { amount: money(amount + tip) }));
-      if (!approved) return;
+      const card = await payByCard({ token: session?.token, amount: amount + tip, confirmMessage: format(t.alerts.cardPrompt, { amount: money(amount + tip) }) });
+      if (!card.ok) return;
+      terminalChargeId = card.terminalChargeId;
     }
-    
+
     try {
       if (session?.token) {
-        if (isPartial) throw new Error(t.alerts.noPartial);
         let settled = null;
-        try { settled = (await settleCloudOrder(session.token, id, method, tip))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip } }); else throw e; }
+        try { settled = (await settleCloudOrder(session.token, id, method, tip, undefined, terminalChargeId))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip, terminalChargeId } }); else throw e; }
         setAccounts(current => current.filter(account => account.id !== id));
         setReceipt(settled || { ...targetAccount, tip, payment_method: method, settled_at: new Date().toISOString() });
       }
@@ -348,10 +351,16 @@ export default function App() {
     }
   };
 
+  // Given up part way through a split: amounts already charged on the terminal must be refunded in Mercado Pago.
+  const warnCharged = charged => {
+    if (charged.length) notify(format(t.terminal.charged, { amounts: charged.map(money).join(', ') }), 'error');
+  };
+
   const paySplitAccount = async (account, payments) => {
-    const card = payments.filter(part => part.method === 'CARD').reduce((sum, part) => sum + part.amount + (part.tip || 0), 0);
-    // Same human check as a single card payment: the cashier confirms the terminal approved the card part.
-    if (card > 0 && !await ask(format(t.alerts.cardPrompt, { amount: money(card) }))) return;
+    // Card parts go to this register's terminal one by one, or the cashier confirms the terminal approved them.
+    const paid = await payCardParts({ token: session.token, payments, confirmMessage: total => format(t.alerts.cardPrompt, { amount: money(total) }) });
+    if (!paid.payments) return warnCharged(paid.charged);
+    payments = paid.payments;
     let settled = null;
     try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
     setAccounts(current => current.filter(entry => entry.id !== account.id));
@@ -563,6 +572,7 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          {session?.token && <TerminalPicker token={session.token} />}
           {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && (
             <select
               defaultValue={document.documentElement.dataset.theme || 'light-default'}
@@ -622,20 +632,34 @@ export default function App() {
                   setKdsWarning(true);
                   setTimeout(() => setKdsWarning(false), 6000);
                 } else if (session?.token) {
+                  // A terminal on this register takes the card before the sale is recorded; cancelling keeps the cart.
+                  let terminalChargeId;
+                  if (method === 'CARD') {
+                    const card = await payByCard({ token: session.token, amount: total + tip });
+                    if (!card.ok) return false;
+                    terminalChargeId = card.terminalChargeId;
+                  }
+                  if (payments) {
+                    const paid = await payCardParts({ token: session.token, payments });
+                    if (!paid.payments) { warnCharged(paid.charged); return false; }
+                    payments = paid.payments;
+                  }
                   const payload = expressOrderPayload(items, total);
                   try {
-                    settled = (await settleCloudOrder(session.token, payload, method, tip, payments))?.order;
+                    settled = (await settleCloudOrder(session.token, payload, method, tip, payments, terminalChargeId))?.order;
                   } catch (e) {
                     if (e.message.includes('fetch') || e.message.includes('Network')) {
-                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip, payments } });
+                      enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip, payments, terminalChargeId } });
                     } else throw e;
                   }
                   // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
                   settled ||= { id: payload.id, items: payload.items, total, tax, tip: payments ? payments.reduce((sum, part) => sum + (part.tip || 0), 0) : tip, payment_method: method, payments, settled_at: new Date().toISOString() };
                 }
                 setReceipt(settled);
+                return true;
               } catch (e) {
                 notify(e.message, 'error');
+                return false;
               }
             }}
           />

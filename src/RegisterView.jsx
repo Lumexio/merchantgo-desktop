@@ -39,16 +39,16 @@ export default function RegisterView({ menuItems, session, onSettle }) {
   const tipAmount = session?.token ? Math.max(0, Math.round((Number(tip) || 0) * 100) / 100) : 0;
   const due = cartTotal + tipAmount;
 
-  const handlePay = (method) => {
-    // ponytail: simple callback mapping to desktop's local/cloud API.
-    onSettle({ items: cart, total: cartTotal, tax, tip: tipAmount, method });
+  // The cart stays when the sale did not go through (a card cancelled on the terminal, an error), so it can be retried.
+  const handlePay = async (method) => {
+    if (await onSettle({ items: cart, total: cartTotal, tax, tip: tipAmount, method }) === false) return;
     setCart([]);
     setCashTendered(null);
     setTip('');
   };
 
   const handleSplit = async (payments) => {
-    onSettle({ items: cart, total: cartTotal, tax, payments });
+    if (await onSettle({ items: cart, total: cartTotal, tax, payments }) === false) return setSplitting(false);
     setCart([]);
     setCashTendered(null);
     setTip('');

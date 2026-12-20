@@ -41,6 +41,7 @@ export default {
     kdsWarning: 'キッチンディスプレイに接続できません。この注文は印刷するか口頭で伝えてください',
     footer: "© 2026 MerchantGo",
   },
+  terminal: {"picker": "このレジのカード端末", "byHand": "カードは手動で確認", "charging": "端末で{amount}を請求", "sending": "端末に金額を送信しています…", "waiting": "お客様が端末で支払うのを待っています…", "cancelling": "端末で取り消しています…", "declined": "端末でカードが承認されませんでした。", "canceled": "端末で支払いが取り消されました。", "expired": "お客様が支払う前に端末がタイムアウトしました。", "retry": "もう一度", "cancel": "支払いを取り消す", "charged": "端末ですでに請求済み：{amounts}。この会計を完了しない場合はMercado Pagoで返金してください。"},
   alerts: {
     voidInstead: '最後の品目です。代わりに注文を取り消してください。',
     tipPrompt: "チップ（任意）、{total} に追加:",

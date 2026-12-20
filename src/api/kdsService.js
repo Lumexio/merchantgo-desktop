@@ -112,12 +112,14 @@ export function transferCloudOrder(token, orderId, staffName) {
 }
 
 // A split payment sends `payments` instead of one method; the server records the larger part's method.
-export function settleCloudOrder(token, orderOrId, paymentMethod, tip = 0, payments) {
+// A card paid on a Mercado Pago terminal sends the approved charge; a split card part carries its own.
+export function settleCloudOrder(token, orderOrId, paymentMethod, tip = 0, payments, terminalChargeId) {
   const body = typeof orderOrId === 'object' && orderOrId !== null
     ? { paymentMethod, ...orderOrId }
     : { orderId: orderOrId, paymentMethod };
   if (tip > 0) body.tip = tip;
   if (payments) body.payments = payments;
+  if (terminalChargeId) body.terminalChargeId = terminalChargeId;
   return request('/orders/settle', token, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -147,7 +149,7 @@ export async function flushDesktopQueue(token) {
   for (const operation of queue) {
     try {
       if (operation.kind === 'settle_order') {
-        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip, operation.payload.payments);
+        await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip, operation.payload.payments, operation.payload.terminalChargeId);
       } else if (operation.kind === 'transfer_order') {
         await transferCloudOrder(token, operation.payload.orderId, operation.payload.staffName);
       } else if (operation.kind === 'cashout') {
@@ -161,3 +163,25 @@ export async function flushDesktopQueue(token) {
   localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
   return { synced, remaining: remaining.length };
 }
+
+// Card terminals (Mercado Pago Point), connected by the owner in the web app.
+export function mercadoPagoStatus(token) {
+  return request('/payments/mercadopago/status', token);
+}
+
+export function listCardTerminals(token) {
+  return request('/payments/terminals', token);
+}
+
+export function createTerminalCharge(token, terminalId, amount) {
+  return request('/payments/terminal-charges', token, { method: 'POST', body: JSON.stringify({ terminalId, amount }) });
+}
+
+export function getTerminalCharge(token, id) {
+  return request(`/payments/terminal-charges/${encodeURIComponent(id)}`, token);
+}
+
+export function cancelTerminalCharge(token, id) {
+  return request(`/payments/terminal-charges/${encodeURIComponent(id)}/cancel`, token, { method: 'POST' });
+}
+

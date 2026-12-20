@@ -3,7 +3,7 @@ import { useI18n } from '../i18n.jsx';
 import { Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- a receipt is paper: black on white in every theme so it prints and saves as PDF legibly.
-const paper = { background: '#fff', color: '#000', padding: '24px', borderRadius: '8px', fontFamily: 'monospace', fontSize: '0.95rem', lineHeight: 1.5 };
+const paper = { background: '#fff', color: '#000', padding: '24px', borderRadius: 0, fontFamily: 'monospace', fontSize: '0.95rem', lineHeight: 1.5 };
 const row = { display: 'flex', justifyContent: 'space-between', gap: '12px' };
 const rule = { border: 'none', borderTop: '1px dashed #000', margin: '12px 0' };
 

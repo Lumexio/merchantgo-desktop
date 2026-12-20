@@ -41,8 +41,14 @@ describe('UI review quick fixes (desktop)', () => {
 
   it('puts readable text on the primary buttons in every theme', () => {
     const css = readFileSync('src/index.css', 'utf8'); // vitest runs from the repo root
-    const onPrimary = css.match(/--on-primary:\s*#([0-9a-f]{6})/i)[1];
-    expect(css).toMatch(/\.btn-pos\s*\{[^}]*color:\s*var\(--on-primary\)/);
-    for (const [, primary] of css.matchAll(/--primary:\s*#([0-9a-f]{6})/gi)) expect(contrast(onPrimary, primary)).toBeGreaterThanOrEqual(4.5);
+    const value = (block, name) => block.match(new RegExp(`--${name}:\\s*#([0-9a-f]{6})`, 'i'))?.[1];
+    const root = css.match(/\{[^}]*--primary:[^}]*\}/)[0];
+    expect(css).toMatch(/\.btn-pos\s*\{[^}]*background:\s*var\(--action\);\s*color:\s*var\(--on-action\)/);
+    expect(root).toMatch(/--action:\s*var\(--primary\)/);
+    // The button takes a theme's own --action, else its --primary; text is the root's --on-action unless the theme sets its own.
+    for (const [block] of css.matchAll(/\{[^}]*--primary:[^}]*\}/g)) {
+      const onAction = value(block, 'on-action') || value(root, 'on-action');
+      expect(contrast(onAction, value(block, 'action') || value(block, 'primary')), block.slice(0, 40)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -8,7 +8,7 @@ const DONE_KEY = 'merchantgo.setup_done';
 const EMPTY_ITEMS = [{ name: '', price: '' }, { name: '', price: '' }, { name: '', price: '' }];
 
 // ds-allow-hardcode:start -- same inline values as the start screen fields; the desktop app has no spacing tokens.
-const fieldStyle = { padding: '12px', minHeight: '44px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
+const fieldStyle = { padding: '12px', minHeight: '44px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' };
 
 /** First run of an offline register: its currency and first menu items. Cloud restaurants set up in the web app. */
 export default function SetupWizard({ session, onCatalogChange }) {

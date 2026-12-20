@@ -41,6 +41,7 @@ export default {
     kdsWarning: "Écran cuisine injoignable : imprimez ou transmettez cette commande à la main",
     footer: "© 2026 MerchantGo",
   },
+  terminal: {"picker": "Terminal de paiement de cette caisse", "byHand": "Confirmer les cartes à la main", "charging": "Encaisser {amount} sur le terminal", "sending": "Envoi du montant au terminal…", "waiting": "En attente du paiement du client sur le terminal…", "cancelling": "Annulation sur le terminal…", "declined": "Le terminal n'a pas accepté la carte.", "canceled": "Le paiement a été annulé sur le terminal.", "expired": "Le délai du terminal a expiré avant le paiement du client.", "retry": "Réessayer", "cancel": "Annuler le paiement", "charged": "Déjà encaissé sur le terminal : {amounts}. Remboursez-le dans Mercado Pago si cette vente n'aboutit pas."},
   alerts: {
     voidInstead: "C'est le dernier article. Annulez plutôt la commande.",
     tipPrompt: "Pourboire (facultatif), en plus de {total} :",

@@ -41,6 +41,7 @@ export default {
     kdsWarning: 'No hay conexión con la pantalla de cocina: imprime o pasa este pedido a mano',
     footer: "© 2026 MerchantGo",
   },
+  terminal: {"picker": "Terminal de tarjeta de esta caja", "byHand": "Confirmar tarjetas a mano", "charging": "Cobrar {amount} en la terminal", "sending": "Enviando el monto a la terminal…", "waiting": "Esperando a que el cliente pague en la terminal…", "cancelling": "Cancelando en la terminal…", "declined": "La terminal no aprobó la tarjeta.", "canceled": "El pago se canceló en la terminal.", "expired": "Se agotó el tiempo de la terminal antes de que el cliente pagara.", "retry": "Intentar de nuevo", "cancel": "Cancelar pago", "charged": "Ya se cobró en la terminal: {amounts}. Reembólsalo en Mercado Pago si esta venta no se completa."},
   alerts: {
     voidInstead: 'Es el último artículo. Mejor cancela la orden.',
     tipPrompt: "Propina (opcional), además de {total}:",

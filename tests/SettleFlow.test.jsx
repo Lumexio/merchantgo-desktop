@@ -60,7 +60,8 @@ describe('desktop cash settle through the in-app dialogs', () => {
     await act(async () => { type(document.querySelector('[role="dialog"] input'), '2'); });
     await accept();
 
-    expect(settleCloudOrder).toHaveBeenCalledWith('t', 'o1', 'CASH', 2);
+    // No split and no terminal charge for a cash payment.
+    expect(settleCloudOrder).toHaveBeenCalledWith('t', 'o1', 'CASH', 2, undefined, undefined);
     expect(button('Active Floor Accounts').textContent).toContain('(1)');
     expect(document.body.textContent).toContain('T5');
   });

@@ -41,6 +41,7 @@ export default {
     kdsWarning: 'Kitchen display unreachable: print or relay this order by hand',
     footer: "© 2026 MerchantGo",
   },
+  terminal: {"picker": "Card terminal for this register", "byHand": "Confirm cards by hand", "charging": "Charge {amount} on the terminal", "sending": "Sending the amount to the terminal…", "waiting": "Waiting for the customer to pay on the terminal…", "cancelling": "Cancelling on the terminal…", "declined": "The terminal did not approve the card.", "canceled": "The payment was cancelled on the terminal.", "expired": "The terminal timed out before the customer paid.", "retry": "Try again", "cancel": "Cancel payment", "charged": "Already charged on the terminal: {amounts}. Refund it in Mercado Pago if this sale is not completed."},
   alerts: {
     voidInstead: 'This is the last item. Void the order instead.',
     tipPrompt: "Tip (optional), on top of {total}:",

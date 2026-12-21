@@ -122,9 +122,7 @@ h1, h2, h3, h4 {
   font-weight: 700;
 }
 
-/* .btn-staff: the register's pay buttons use this name; they set their own colours. */
 .btn-pos,
-.btn-staff,
 .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -145,8 +143,60 @@ h1, h2, h3, h4 {
 .btn-secondary:hover { background: var(--glass-overlay-hover); }
 /* Pressed: the button sinks into its shadow, so a tap is felt. */
 .btn-pos:active:not(:disabled),
-.btn-staff:active:not(:disabled),
 .btn-secondary:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--shadow-ink); }
+
+/* Shared controls (components/ui). Every tap target is at least 48 px (CLIENTS_AND_UX_GUIDELINES, POS ergonomics). */
+.btn-pos, .btn-secondary { min-width: 48px; min-height: 48px; }
+.btn-pos.ui-success { background: var(--accent-success); color: var(--on-success); }
+.btn-pos.ui-success:hover { background: var(--accent-success); filter: brightness(1.08); }
+.ui-sm { padding: 8px 14px; font-size: 0.85rem; }
+.btn-pos.ui-lg, .btn-secondary.ui-lg { padding: 16px; font-size: 1.05rem; }
+.ui-block { width: 100%; }
+
+/* A row of mutually exclusive modes; the chosen one carries aria-pressed="true". */
+.ui-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--glass-overlay); border: 1px solid var(--border-glass); }
+.ui-tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 16px;
+  border: none; border-radius: 0; background: transparent; color: var(--text-main);
+  font: 700 0.9rem var(--font-mono); cursor: pointer;
+}
+.ui-tab:hover { background: var(--glass-overlay-hover); }
+.ui-tab[aria-pressed='true'] { background: var(--action); color: var(--on-action); }
+.ui-tab.ui-tab-success[aria-pressed='true'] { background: var(--accent-success); color: var(--on-success); }
+
+/* A pickable value (category, cash amount, tip); the chosen one carries aria-pressed="true". */
+.ui-chip {
+  min-height: 48px; padding: 0 18px; border: 1px solid var(--border-glass); border-radius: 0;
+  background: var(--glass-overlay); color: var(--text-main);
+  font: 700 0.92rem var(--font-mono); white-space: nowrap; cursor: pointer;
+}
+.ui-chip[aria-pressed='true'], .ui-chip[aria-checked='true'] { background: var(--accent-success); color: var(--on-success); }
+
+/* A button that is only an icon or a short mark; it still needs an aria-label. */
+.ui-icon {
+  display: inline-grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0 8px;
+  border: none; border-radius: 0; background: transparent; color: var(--text-main); font: 700 0.85rem var(--font-mono); cursor: pointer;
+}
+.ui-icon:hover { background: var(--glass-overlay-hover); }
+.ui-icon.ui-danger { border: 1px solid currentColor; }
+
+/* A button that reads as a link: secondary actions and tappable text. */
+.ui-link {
+  min-width: 48px; min-height: 48px; padding: 8px 0; border: none; background: none; color: var(--primary);
+  font: inherit; text-align: left; text-decoration: underline; cursor: pointer;
+}
+
+/* A card that is one big button (staff on the accounts screen, menu items on the register). */
+.ui-card-button { color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ui-card-button:active:not(:disabled) { transform: scale(0.98); }
+
+/* Inputs and selects that sit in a row or carry their own label; labelled stacked inputs use <Field>. */
+.ui-input, .ui-field input {
+  width: 100%; min-width: 0; min-height: 48px; padding: var(--space-3);
+  background: var(--bg-input); color: var(--text-main); font-size: 1rem;
+}
+/* In a toolbar: as wide as its value. */
+.ui-input.ui-sm { width: auto; padding: 8px 12px; font-size: 0.85rem; }
 
 /* .glass-panel: the register and lock screens use this name. */
 .glass-box,
@@ -167,7 +217,7 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-pos, .btn-staff, .btn-secondary { transition: none; }
+  .btn-pos, .btn-secondary { transition: none; }
 }
 
 /* Printing (Z-report): only the .print-area card goes to the printer or PDF. */
@@ -246,21 +296,10 @@ select:disabled {
   gap: var(--space-3);
 }
 
-.ui-dialog-actions button { min-height: 44px; }
-
 .ui-danger { color: var(--accent-error); border-color: var(--accent-error); }
 
-.ui-field { display: grid; gap: var(--space-2); }
+.ui-field { display: grid; gap: var(--space-2); text-align: start; }
 .ui-field label { white-space: pre-line; line-height: 1.5; }
-.ui-field input {
-  min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--border-glass);
-  border-radius: 0;
-  background: var(--bg-input);
-  color: var(--text-main);
-  font-size: 1rem;
-}
 .ui-field-hint { color: var(--text-muted); font-size: 0.85rem; }
 .ui-field-error { color: var(--accent-error); font-size: 0.85rem; }
 
@@ -291,8 +330,8 @@ select:disabled {
 .ui-toast-error { border-left-color: var(--accent-error); }
 .ui-toast-success { border-left-color: var(--accent-success); }
 .ui-toast button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   border: none;
   background: transparent;
   color: var(--text-main);

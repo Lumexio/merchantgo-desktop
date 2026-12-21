@@ -170,7 +170,6 @@ export function TerminalPicker({ token }) {
     setValue(id);
   };
   const ids = [...new Set([...terminals.map(terminal => terminal.id), ...(value ? [value] : [])])];
-  // ds-allow-hardcode:start -- same inline values as the theme and language selects beside it.
   return (
     // ds-allow-native-select: same native select as the theme and language pickers beside it
     <select
@@ -178,11 +177,11 @@ export function TerminalPicker({ token }) {
       onChange={event => choose(event.target.value)}
       aria-label={t.terminal.picker}
       title={t.terminal.picker}
-      style={{ background: 'var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: 0, fontSize: '0.85rem', maxWidth: '220px' }}
+      className="ui-input ui-sm"
+      style={{ maxWidth: '220px' }}
     >
       <option value="">{t.terminal.byHand}</option>
       {ids.map(id => <option key={id} value={id}>{id}</option>)}
     </select>
   );
-  // ds-allow-hardcode:end
 }

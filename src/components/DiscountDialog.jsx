@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { shownName } from '../names.js';
 import { useI18n } from '../i18n.jsx';
-import { Button, Dialog } from './ui/index.jsx';
+import { Button, Dialog, Field } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline field values as the setup wizard; the desktop app has no spacing tokens.
 
@@ -36,12 +36,8 @@ export default function DiscountDialog({ order, onApply, onClose }) {
             </label>
           ))}
         </fieldset>
-        <label style={{ display: 'grid', gap: '6px' }}>{t.discount.value}{type === 'PERCENT' ? ' (%)' : ''}
-          <input type="number" required min="0.01" max={type === 'PERCENT' ? 100 : undefined} step="any" value={value} onChange={e => setValue(e.target.value)} className="ui-input" />
-        </label>
-        <label style={{ display: 'grid', gap: '6px' }}>{t.discount.reason}
-          <input required maxLength={200} value={reason} onChange={e => setReason(e.target.value)} className="ui-input" />
-        </label>
+        <Field label={<>{t.discount.value}{type === 'PERCENT' ? ' (%)' : ''}</>} type="number" required min="0.01" max={type === 'PERCENT' ? 100 : undefined} step="any" value={value} onChange={e => setValue(e.target.value)} />
+        <Field label={t.discount.reason} required maxLength={200} value={reason} onChange={e => setReason(e.target.value)} />
         {error && <p role="alert" style={{ margin: 0, color: 'var(--accent-error)' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
           <Button variant="secondary" onClick={onClose}>{t.discount.cancel}</Button>

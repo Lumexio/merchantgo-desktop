@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '../i18n.jsx';
 import { COMMON_CURRENCIES, setCurrency } from '../money.js';
 import { addLocalMenuItem, getLocalCatalog, setLocalBusinessName } from '../localPos.js';
-import { Button, Dialog } from './ui/index.jsx';
+import { Button, Dialog, Field } from './ui/index.jsx';
 
 const DONE_KEY = 'merchantgo.setup_done';
 const EMPTY_ITEMS = [{ name: '', price: '' }, { name: '', price: '' }, { name: '', price: '' }];
@@ -54,9 +54,7 @@ export default function SetupWizard({ session, onCatalogChange }) {
           <h2 id="setup-title" style={{ margin: '0 0 6px' }}>{t.setup.title}</h2>
           <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t.setup.intro}</p>
         </div>
-        <label style={{ display: 'grid', gap: '6px' }}>{t.setup.businessName}
-          <input value={business} maxLength={120} onChange={e => setBusiness(e.target.value)} className="ui-input" />
-        </label>
+        <Field label={t.setup.businessName} value={business} maxLength={120} onChange={e => setBusiness(e.target.value)} />
         <label style={{ display: 'grid', gap: '6px' }}>{t.setup.currency}
           {/* ds-allow-native-select: the desktop app has no custom select; the start screen uses native ones too */}
           <select value={currency} onChange={e => setCode(e.target.value)} className="ui-input">

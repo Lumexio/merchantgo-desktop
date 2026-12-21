@@ -3,6 +3,7 @@ import { money, withTax } from './money';
 import { format, useI18n } from './i18n.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import OptionPicker from './components/OptionPicker.jsx';
+import { Button } from './components/ui/index.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
@@ -56,20 +57,18 @@ export default function RegisterView({ menuItems, session, onSettle }) {
   };
 
   return (
-    <div style={{ display: 'flex', gap: '20px', height: '100%' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', height: '100%' }}>
       <h1 className="sr-only">{t.header.register}</h1>
       {/* Menu Area */}
-      <div style={{ flex: 2, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '16px', alignContent: 'start' }}>
+      <div style={{ flex: '2 1 320px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '16px', alignContent: 'start' }}>
         {menuItems.map(item => (
           // A button, so keyboards and USB keypads can ring items up (Enter or Space), and the name is read out.
           <button
             type="button"
             key={item.id}
             onClick={() => addToCart(item)}
-            className="glass-box"
-            style={{ padding: '20px', cursor: 'pointer', borderTop: '3px solid var(--primary)', transition: 'transform 0.1s', textAlign: 'left', color: 'inherit', font: 'inherit' }}
-            onMouseDown={e => e.currentTarget.style.transform = 'scale(0.95)'}
-            onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
+            className="glass-box ui-card-button"
+            style={{ padding: '20px', borderTop: '3px solid var(--primary)' }}
           >
             <span style={{ display: 'block', fontWeight: 800, marginBottom: '8px' }}>{item.name}</span>
             <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>{item.category}</span>
@@ -84,7 +83,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
       </div>
 
       {/* Cart Area */}
-      <div className="glass-panel" style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column' }}>
+      <div className="glass-panel" style={{ flex: '1 1 300px', padding: '24px', display: 'flex', flexDirection: 'column' }}>
         <h2 style={{ marginBottom: '16px' }}>{t.register.currentOrder}</h2>
         <div style={{ flex: 1, overflowY: 'auto', marginBottom: '16px' }}>
           {cart.map(item => (
@@ -109,12 +108,12 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           </div>
 
           {session?.token && (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
-              <label style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1 }}>{t.register.tip}
-                <input type="number" min="0" step="any" value={tip} onChange={e => setTip(e.target.value)} style={{ flex: 1, minWidth: 0, padding: '10px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--glass-overlay)', color: 'var(--text-main)' }} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: '1 1 140px' }}>{t.register.tip}
+                <input type="number" min="0" step="any" value={tip} onChange={e => setTip(e.target.value)} className="ui-input" />
               </label>
               {[10, 15, 20].map(percent => (
-                <button key={percent} type="button" onClick={() => setTip((Math.round(cartTotal * percent) / 100).toFixed(2))} className="btn-secondary" style={{ padding: '10px' }}>{percent}%</button>
+                <button key={percent} type="button" onClick={() => setTip((Math.round(cartTotal * percent) / 100).toFixed(2))} className="ui-chip" aria-pressed={tip !== '' && Number(tip) === Math.round(cartTotal * percent) / 100}>{percent}%</button>
               ))}
             </div>
           )}
@@ -130,8 +129,10 @@ export default function RegisterView({ menuItems, session, onSettle }) {
              {[...new Set([Math.ceil(due), Math.ceil(due / 5) * 5, Math.ceil(due / 10) * 10, Math.ceil(due / 20) * 20, Math.ceil(due / 50) * 50, Math.ceil(due / 100) * 100])].filter(amt => amt > 0).slice(0, 3).map(amt => (
                <button 
                  key={amt} 
+                 type="button"
                  onClick={() => setCashTendered(amt)}
-                 style={{ padding: '10px', background: cashTendered === amt ? 'var(--accent-success)' : 'var(--glass-overlay)', color: cashTendered === amt ? 'var(--on-success)' : 'var(--text-main)', border: 'none', borderRadius: 0, fontWeight: 800, cursor: 'pointer' }}
+                 className="ui-chip ui-chip-lg"
+                 aria-pressed={cashTendered === amt}
                >
                  {money(amt)}
                </button>
@@ -144,19 +145,19 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           )}
 
           <div style={{ display: 'flex', gap: '12px' }}>
-            <button disabled={cart.length === 0} onClick={() => handlePay('CASH')} className="btn-staff" style={{ flex: 1, background: 'var(--accent-success)', color: 'var(--on-success)', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <Button variant="success" size="lg" disabled={cart.length === 0} onClick={() => handlePay('CASH')} style={{ flex: 1 }}>
               {t.register.cashPay}
-            </button>
+            </Button>
             {/* Card payments are taken on the restaurant's own terminal and recorded here; there is no terminal integration yet. */}
-            <button disabled={cart.length === 0} onClick={() => handlePay('CARD')} className="btn-staff" style={{ flex: 1, background: 'var(--action)', color: 'var(--on-action)', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <Button size="lg" disabled={cart.length === 0} onClick={() => handlePay('CARD')} style={{ flex: 1 }}>
               {t.register.recordCard}
-            </button>
+            </Button>
           </div>
           {/* Split payments are recorded by the server, so only cloud registers offer them; per-part tips replace the tip above. */}
           {session?.token && (
-            <button disabled={cart.length === 0} onClick={() => setSplitting(true)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', padding: '12px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <Button variant="secondary" block disabled={cart.length === 0} onClick={() => setSplitting(true)} style={{ marginTop: '12px' }}>
               {t.split.action}
-            </button>
+            </Button>
           )}
           {picking && <OptionPicker item={picking} onAdd={options => { addLine(picking, options); setPicking(null); }} onClose={() => setPicking(null)} />}
           {splitting && <SplitPaymentDialog title={t.register.currentOrder} total={cartTotal} onPay={handleSplit} onClose={() => setSplitting(false)} />}

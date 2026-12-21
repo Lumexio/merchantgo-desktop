@@ -49,7 +49,7 @@ import DiscountDialog from './components/DiscountDialog.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import TransferDialog from './components/TransferDialog.jsx';
 import BranchSwitcher from './components/BranchSwitcher.jsx';
-import { Dialog, ask, askText, notify } from './components/ui/index.jsx';
+import { Button, Dialog, Field, ask, askText, notify } from './components/ui/index.jsx';
 import { LanguageSelect, format, useI18n } from './i18n.jsx';
 import { planName, shownName } from './names.js';
 
@@ -66,10 +66,12 @@ const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
     <Dialog onClose={onClose} aria-labelledby="note-title" className="glass-panel" style={{ width: '480px', padding: '32px', position: 'relative' }}>
         <h2 id="note-title" style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>{t.note.title}</h2>
         <span style={{ fontSize: '1.2rem', color: 'var(--primary)', fontWeight: 800, marginBottom: '24px', display: 'block' }}>{item.name}</span>
-        <input autoFocus type="text" maxLength={80} aria-label={t.note.label} placeholder={t.note.label} value={note} onChange={event => setNote(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} style={{ width: '100%', padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '28px' }} />
+        <div style={{ marginBottom: '28px' }}>
+          <Field label={t.note.label} data-autofocus="" type="text" maxLength={80} value={note} onChange={event => setNote(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} />
+        </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={onClose} className="btn-secondary" style={{ flex: 1, padding: '14px' }}>{t.note.cancel}</button>
-          <button onClick={save} className="btn-pos" style={{ flex: 2, padding: '14px' }}>{t.note.save}</button>
+          <Button variant="secondary" onClick={onClose} style={{ flex: 1 }}>{t.note.cancel}</Button>
+          <Button onClick={save} style={{ flex: 2 }}>{t.note.save}</Button>
         </div>
     </Dialog>
   );
@@ -105,7 +107,8 @@ const LocalPinGate = ({ onAuthenticate }) => {
           onKeyDown={event => event.key === 'Enter' && unlock(pin)} 
           placeholder={t.start.staffPin} 
           aria-label={t.start.staffPin} 
-          style={{ width: '100%', padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '12px', textAlign: 'center', fontSize: '1.5rem', letterSpacing: '8px' }} 
+          className="ui-input"
+          style={{ marginBottom: '12px', textAlign: 'center', fontSize: '1.5rem', letterSpacing: '8px' }} 
         />
         {error && <p style={{ color: 'var(--accent-error)', marginBottom: '12px' }}>{error}</p>}
       </div>
@@ -484,37 +487,39 @@ export default function App() {
         <div className="glass-box" style={{ padding: '40px', width: '100%', maxWidth: '400px', textAlign: 'center' }}>
           <h1 style={{ fontSize: '2.4rem', marginBottom: '8px', color: 'var(--text-main)' }}>MerchantGo</h1>
           <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>{t.start.tagline}</p>
-          <LanguageSelect style={{ marginBottom: '24px', padding: '8px 12px', borderRadius: 0, background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid var(--border-glass)' }} />
+          <LanguageSelect style={{ marginBottom: '24px' }} />
           {connectionError && <p role="alert" style={{ color: 'var(--accent-error)', marginBottom: '16px' }}>{connectionError}</p>}
           
           {!isSettingUpOffline ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <input type="email" autoComplete="email" placeholder={t.start.ownerEmail} aria-label={t.start.ownerEmail} value={email} onChange={event => setEmail(event.target.value)} style={{ padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <input type="password" autoComplete="current-password" placeholder={t.start.password} aria-label={t.start.password} value={password} onChange={event => setPassword(event.target.value)} style={{ padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <button className="btn-pos" style={{ padding: '14px', fontWeight: 700 }} onClick={connectAccount}>
+              <Field label={t.start.ownerEmail} type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />
+              <Field label={t.start.password} type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} />
+              <Button onClick={connectAccount}>
                 {t.start.signIn}
-              </button>
+              </Button>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t.start.staffHint}</div>
-              <input type="text" autoCapitalize="characters" placeholder={t.start.stationCode} aria-label={t.start.stationCode} value={stationCode} onChange={event => setStationCode(event.target.value.toUpperCase())} style={{ padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <input type="password" inputMode="numeric" placeholder={t.start.staffPin} aria-label={t.start.staffPin} value={cloudPin} onChange={event => setCloudPin(event.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={event => event.key === 'Enter' && connectCloudStation()} style={{ padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <button className="btn-secondary" style={{ padding: '14px' }} onClick={connectCloudStation}>
+              <Field label={t.start.stationCode} type="text" autoCapitalize="characters" value={stationCode} onChange={event => setStationCode(event.target.value.toUpperCase())} />
+              <Field label={t.start.staffPin} type="password" inputMode="numeric" value={cloudPin} onChange={event => setCloudPin(event.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={event => event.key === 'Enter' && connectCloudStation()} />
+              <Button variant="secondary" onClick={connectCloudStation}>
                 {t.start.connectStation}
-              </button>
+              </Button>
               <div style={{ height: '1px', background: 'var(--border-glass)', margin: '8px 0' }} />
-              <button className="btn-pos" style={{ padding: '14px', fontWeight: 600, cursor: 'pointer' }} onClick={() => setIsSettingUpOffline(true)}>
+              <Button onClick={() => setIsSettingUpOffline(true)}>
                 {t.start.continueOffline}
-              </button>
+              </Button>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <h2 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>{t.start.createAdmin}</h2>
-              <input type="text" placeholder={t.start.adminName} aria-label={t.start.adminName} value={localAdminName} onChange={e => setLocalAdminName(e.target.value)} style={{ padding: '12px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <select value={localMode} onChange={event => setLocalMode(event.target.value)} style={{ padding: '12px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }}>
-                <option value="SOLO_FOOD_TRUCK">{t.start.soloFoodTruck}</option>
-                <option value="MULTI_STATION_BAR">{t.start.multiStation}</option>
-              </select>
-              <input type="password" inputMode="numeric" placeholder={t.start.adminPin} aria-label={t.start.adminPin} value={localAdminPin} onChange={event => setLocalAdminPin(event.target.value.replace(/\D/g, '').slice(0, 4))} style={{ padding: '12px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)' }} />
-              <button className="btn-pos" style={{ padding: '14px', fontWeight: 600, marginTop: '8px', cursor: 'pointer' }} onClick={async () => {
+              <Field label={t.start.adminName} type="text" value={localAdminName} onChange={e => setLocalAdminName(e.target.value)} />
+              <label className="ui-field">{t.start.businessType}
+                <select value={localMode} onChange={event => setLocalMode(event.target.value)} className="ui-input">
+                  <option value="SOLO_FOOD_TRUCK">{t.start.soloFoodTruck}</option>
+                  <option value="MULTI_STATION_BAR">{t.start.multiStation}</option>
+                </select>
+              </label>
+              <Field label={t.start.adminPin} type="password" inputMode="numeric" value={localAdminPin} onChange={event => setLocalAdminPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+              <Button style={{ marginTop: '8px' }} onClick={async () => {
                 try {
                   setConnectionError(null);
                   setSession(await createLocalAdmin(localAdminName, localAdminPin, localMode));
@@ -524,21 +529,13 @@ export default function App() {
                 }
               }}>
                 {t.start.initTerminal}
-              </button>
+              </Button>
             </div>
           )}
         </div>
       </main>
     );
   }
-
-  const menuInputStyle = {
-    padding: '12px',
-    borderRadius: 0,
-    border: '1px solid var(--border-glass)',
-    background: 'var(--bg-input)',
-    color: 'var(--text-main)',
-  };
 
   if (!session && hasLocalRegister()) {
     return <LocalPinGate onAuthenticate={next => {
@@ -557,7 +554,7 @@ export default function App() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       
       {/* TERMINAL HEADER */}
-      <header style={{ borderBottom: '1px solid var(--border-glass)', padding: '16px 24px', backgroundColor: 'var(--header-bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header style={{ borderBottom: '1px solid var(--border-glass)', padding: '16px 24px', backgroundColor: 'var(--header-bg)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ width: '44px', height: '44px', borderRadius: 0, background: 'var(--action)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-action)', fontWeight: 800, fontSize: '1.4rem', boxShadow: '0 4px 15px rgba(var(--primary-rgb, 255, 107, 0), 0.4)' }}>
             D
@@ -570,30 +567,30 @@ export default function App() {
           </div>
         </div>
 
-        <nav style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={() => setActiveTab('register')} className={activeTab === 'register' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
+        <nav className="ui-tabs">
+          <button type="button" onClick={() => setActiveTab('register')} className="ui-tab" aria-pressed={activeTab === 'register'}>
             {t.header.register}
           </button>
-          <button onClick={() => setActiveTab('accounts')} className={activeTab === 'accounts' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
+          <button type="button" onClick={() => setActiveTab('accounts')} className="ui-tab" aria-pressed={activeTab === 'accounts'}>
             {format(t.header.accounts, { count: accounts.length })}
           </button>
-          <button onClick={() => setActiveTab('zreport')} className={activeTab === 'zreport' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem', backgroundColor: activeTab === 'zreport' ? 'var(--accent-success)' : '', color: activeTab === 'zreport' ? 'var(--on-success)' : '' }}>
+          <button type="button" onClick={() => setActiveTab('zreport')} className="ui-tab ui-tab-success" aria-pressed={activeTab === 'zreport'}>
             {t.header.zreport}
           </button>
           {session?.offline && ['ADMIN', 'OWNER'].includes(session?.role) && (
-            <button onClick={() => setActiveTab('menu')} className={activeTab === 'menu' ? 'btn-pos' : 'btn-secondary'} style={{ padding: '10px 20px', fontSize: '0.9rem' }}>
+            <button type="button" onClick={() => setActiveTab('menu')} className="ui-tab" aria-pressed={activeTab === 'menu'}>
               {format(t.header.menu, { count: menuItems.length })}
             </button>
           )}
         </nav>
 
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
           {session?.token && <TerminalPicker token={session.token} />}
           {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && (
             <select
               defaultValue={document.documentElement.dataset.theme || 'light-default'}
               onChange={(e) => document.documentElement.setAttribute('data-theme', e.target.value)}
-              style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: 0, fontSize: '0.85rem', outline: 'none' }}
+              className="ui-input ui-sm"
               title={t.header.theme}
               aria-label={t.header.theme}
             >
@@ -604,14 +601,14 @@ export default function App() {
             </select>
           )}
           {session?.offline && (
-            <button onClick={() => setShiftModalOpen(true)} className="btn-secondary" style={{ padding: '8px 14px', color: localShift ? 'var(--accent-success)' : 'var(--accent-warning)' }}>
+            <Button variant="secondary" size="sm" onClick={() => setShiftModalOpen(true)} style={{ color: localShift ? 'var(--accent-success)' : 'var(--accent-warning)' }}>
               {localShift ? format(t.header.shiftActive, { name: localShift.staffName }) : t.header.startShift}
-            </button>
+            </Button>
           )}
-          <button onClick={() => setSession(null)} className="btn-secondary" style={{ padding: '8px 14px' }}>{t.header.lock}</button>
+          <Button variant="secondary" size="sm" onClick={() => setSession(null)}>{t.header.lock}</Button>
           {/* A new session object makes the menu and accounts load again from the picked location. */}
           <BranchSwitcher session={session} onChange={() => setSession(current => current && { ...current })} />
-          <LanguageSelect style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: 0, fontSize: '0.85rem' }} />
+          <LanguageSelect className="ui-input ui-sm" />
         </div>
       </header>
 
@@ -698,7 +695,7 @@ export default function App() {
                   <strong style={{ color: 'var(--accent-success)' }}>{t.accounts.firstMenuTitle}</strong>
                   <p style={{ color: 'var(--text-muted)', marginTop: '6px' }}>{t.accounts.firstMenuBody}</p>
                 </div>
-                <button onClick={() => setActiveTab('menu')} className="btn-pos" style={{ padding: '12px 18px' }}>{t.accounts.openMenu}</button>
+                <Button onClick={() => setActiveTab('menu')}>{t.accounts.openMenu}</Button>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
@@ -716,12 +713,12 @@ export default function App() {
             </div>
 
             {/* CASHIER DASHBOARD (US-3.1 & US-3.2): offline shift totals; cloud totals live in the web Dashboard. */}
-            {session?.offline && <div style={{ display: 'flex', gap: '20px', marginBottom: '32px' }}>
-              <div className="glass-box" style={{ flex: 1, padding: '24px', background: 'linear-gradient(135deg, rgba(0, 255, 102, 0.05), transparent)' }}>
+            {session?.offline && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '32px' }}>
+              <div className="glass-box" style={{ flex: '1 1 200px', padding: '24px', background: 'linear-gradient(135deg, rgba(0, 255, 102, 0.05), transparent)' }}>
                 <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '8px', textTransform: 'uppercase' }}>{t.accounts.shiftSales}</h3>
                 <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--accent-success)' }}>{money(shiftStats.totalSales)}</div>
               </div>
-              <div className="glass-box" style={{ flex: 2, padding: '24px' }}>
+              <div className="glass-box" style={{ flex: '2 1 260px', minWidth: 0, padding: '24px' }}>
                 <h3 style={{ fontSize: '1.2rem', color: 'var(--text-muted)', marginBottom: '16px', textTransform: 'uppercase' }}>{t.accounts.topWaiters}</h3>
                 <div style={{ display: 'flex', gap: '16px', overflowX: 'auto' }}>
                   {shiftStats.topWaiters.length > 0 ? shiftStats.topWaiters.map((w, idx) => (
@@ -738,7 +735,7 @@ export default function App() {
               {transactionHistory.length > 0 && (
                 <div style={{ marginBottom: '32px' }}>
                   <h3 style={{ fontSize: '1.2rem', color: 'var(--text-main)', marginBottom: '16px' }}>{t.accounts.history}</h3>
-                  <div className="glass-box" style={{ padding: '0', overflow: 'hidden' }}>
+                  <div className="glass-box" style={{ padding: '0', overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                       <thead style={{ background: 'var(--glass-overlay)', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase' }}>
                         <tr>
@@ -763,9 +760,9 @@ export default function App() {
                               </td>
                               <td style={{ padding: '16px', textAlign: 'right', fontWeight: 700, color: 'var(--accent-success)', textDecoration: txn.status === 'REFUNDED' ? 'line-through' : 'none' }}>{money(txn.total)}</td>
                               <td style={{ padding: '16px', textAlign: 'right' }}>
-                                <button onClick={() => setReceipt({ id: txn.id, items: txn.items, total: txn.total, payment_method: txn.paymentMethod, settled_at: txn.settledAt })} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', marginRight: '8px' }}>{t.receipt.show}</button>
+                                <Button variant="secondary" size="sm" onClick={() => setReceipt({ id: txn.id, items: txn.items, total: txn.total, payment_method: txn.paymentMethod, settled_at: txn.settledAt })} style={{ marginRight: '8px' }}>{t.receipt.show}</Button>
                                 {txn.status === 'REFUNDED' ? <span style={{ color: 'var(--accent-error)', fontSize: '0.8rem' }}>{t.accounts.refunded}</span> : 
-                                <button onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5, border: '1px solid rgba(255, 68, 68, 0.3)', color: 'var(--accent-error)' }}>{t.accounts.void}</button>}
+                                <Button variant="danger" size="sm" onClick={() => handleRefund(txn.id)} disabled={!can('SETTLE_ORDER')}>{t.accounts.void}</Button>}
                               </td>
                             </tr>
                         ))}
@@ -777,12 +774,12 @@ export default function App() {
 
             {/* Ponytail: Staff vs Cashier split view for Accounts */}
             {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && !soloCounter && !selectedStaffForOrders ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '20px' }}>
                 {Array.from(new Set(accounts.map(a => a.server))).map(staffName => {
                   const staffOrders = accounts.filter(a => a.server === staffName);
                   const total = staffOrders.reduce((s, a) => s + a.total, 0);
                   return (
-                    <button type="button" key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box" style={{ textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '24px', borderTop: '4px solid var(--primary)', transition: 'transform 0.1s' }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'} onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}>
+                    <button type="button" key={staffName} onClick={() => setSelectedStaffForOrders(staffName)} className="glass-box ui-card-button" style={{ padding: '24px', borderTop: '4px solid var(--primary)' }}>
                       <span style={{ display: 'block', fontSize: '1.4rem', fontWeight: 700, marginBottom: '4px' }}>{staffName}</span>
                       <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ background: 'var(--glass-overlay)', padding: '4px 10px', borderRadius: 0, fontSize: '0.85rem' }}>{format(t.accounts.activeOrders, { count: staffOrders.length })}</span>
@@ -796,11 +793,11 @@ export default function App() {
             ) : (
               <>
                 {['CASHIER', 'MANAGER', 'ADMIN', 'OWNER'].includes(session?.role?.toUpperCase()) && selectedStaffForOrders && (
-                  <button onClick={() => setSelectedStaffForOrders(null)} className="btn-secondary" style={{ marginBottom: '24px', padding: '8px 16px' }}>{t.accounts.back}</button>
+                  <Button variant="secondary" onClick={() => setSelectedStaffForOrders(null)} style={{ marginBottom: '24px' }}>{t.accounts.back}</Button>
                 )}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '26px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(380px, 100%), 1fr))', gap: '26px' }}>
                   {visibleAccounts.map((acc) => (
-                    <div key={acc.id} className="glass-box" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: acc.status === 'READY_TO_PAY' ? '4px solid var(--accent-success)' : '4px solid var(--primary)' }}>
+                    <div key={acc.id} className="glass-box" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: acc.status === 'READY_TO_PAY' ? '4px solid var(--accent-success)' : '4px solid var(--primary)' }}>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                           <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', padding: '4px 12px', background: 'var(--border-glass)', borderRadius: 0, fontFamily: 'var(--font-mono)' }}>
@@ -822,22 +819,22 @@ export default function App() {
                               <li key={idx} style={{ padding: '6px 10px', borderRadius: 0, background: 'var(--glass-overlay)', transition: 'background 0.2s', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{ flex: 1 }}>{i}</span>
                                 <div style={{ display: 'flex', gap: '8px' }}>
-                                  <button type="button" aria-label={`${t.accounts.note}: ${i}`} onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ cursor: 'pointer', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-success)', fontWeight: 800, padding: '4px 10px', background: 'rgba(0,255,102,0.1)', border: 'none', borderRadius: '4px' }}>{t.accounts.note}</button>
-                                  <button type="button" aria-label={format(t.accounts.removeItem, { item: i })} onClick={(e) => {
+                                  <button type="button" className="ui-icon" aria-label={`${t.accounts.note}: ${i}`} onClick={() => setActiveDesktopMod({ accId: acc.id, itemIdx: idx, itemName: i })} style={{ color: 'var(--accent-success)' }}>{t.accounts.note}</button>
+                                  <button type="button" aria-label={format(t.accounts.removeItem, { item: i })} className="ui-icon ui-danger" onClick={(e) => {
                                     e.stopPropagation();
                                     if (!session?.offline && acc.lines?.length) return removeCloudLine(acc, idx);
                                     if (!session?.offline) return notify(t.alerts.noCloudRemove);
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
                                     setAccounts(accounts.map(a => a.id === acc.id ? { ...a, items: updatedItems } : a));
-                                  }} style={{ cursor: 'pointer', minWidth: '32px', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-error)', fontWeight: 800, padding: '4px 10px', background: 'transparent', border: '1px solid currentColor', borderRadius: 0 }}><span aria-hidden="true">X</span></button>
+                                  }}><span aria-hidden="true">X</span></button>
                                 </div>
                               </li>
                             ))}
                           </ul>
-                          {session?.offline && <button onClick={() => handleAdjustTotal(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '12px', fontSize: '0.8rem', padding: '8px', border: '1px dashed var(--border-glass)' }}>
+                          {session?.offline && <Button variant="secondary" size="sm" block onClick={() => handleAdjustTotal(acc.id)} style={{ marginTop: '12px' }}>
                             {t.accounts.adjust}
-                          </button>}
+                          </Button>}
                         </div>
                       </div>
 
@@ -853,30 +850,30 @@ export default function App() {
                         )}
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                          <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', background: 'var(--accent-success)', color: 'var(--on-success)', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
+                          <Button variant="success" disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')}>
                             {t.accounts.cash}
-                          </button>
-                          <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CARD')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
+                          </Button>
+                          <Button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CARD')}>
                             {t.accounts.card}
-                          </button>
+                          </Button>
                         </div>
-                        <button disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', opacity: can('TRANSFER_ORDER') ? 1 : 0.5 }}>
+                        <Button variant="secondary" size="sm" block disabled={!can('TRANSFER_ORDER')} onClick={() => transferAccount(acc.id)} style={{ marginTop: '10px' }}>
                           <ArrowLeftRight size={14} /> {t.accounts.transfer}
-                        </button>
+                        </Button>
                         {session?.token && can('SETTLE_ORDER') && (
-                          <button onClick={() => setSplitting(acc)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px' }}>
+                          <Button variant="secondary" size="sm" block onClick={() => setSplitting(acc)} style={{ marginTop: '10px' }}>
                             {t.split.action}
-                          </button>
+                          </Button>
                         )}
                         {session?.token && can('REVERSE_ORDER') && (
-                          <button onClick={() => setDiscounting(acc)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px' }}>
+                          <Button variant="secondary" size="sm" block onClick={() => setDiscounting(acc)} style={{ marginTop: '10px' }}>
                             {t.discount.action}
-                          </button>
+                          </Button>
                         )}
                         {session?.token && can('REVERSE_ORDER') && (
-                          <button onClick={() => voidAccount(acc.id)} className="btn-secondary" style={{ width: '100%', marginTop: '10px', fontSize: '0.8rem', padding: '10px', color: 'var(--accent-error)' }}>
+                          <Button variant="danger" size="sm" block onClick={() => voidAccount(acc.id)} style={{ marginTop: '10px' }}>
                             {t.accounts.voidOrder}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -894,15 +891,15 @@ export default function App() {
           <div className="glass-box" style={{ maxWidth: '900px', margin: '0 auto', padding: '36px' }}>
             <h1 style={{ marginBottom: '8px' }}>{t.menuSetup.title}</h1>
             <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>{t.menuSetup.body}</p>
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-              <button onClick={() => setIsIngredient(false)} className={!isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>{t.menuSetup.item}</button>
-              <button onClick={() => setIsIngredient(true)} className={isIngredient ? 'btn-pos' : 'btn-secondary'} style={{ flex: 1, padding: '10px' }}>{t.menuSetup.ingredient}</button>
+            <div className="ui-tabs" style={{ marginBottom: '16px' }}>
+              <button type="button" onClick={() => setIsIngredient(false)} className="ui-tab" aria-pressed={!isIngredient} style={{ flex: 1 }}>{t.menuSetup.item}</button>
+              <button type="button" onClick={() => setIsIngredient(true)} className="ui-tab" aria-pressed={isIngredient} style={{ flex: 1 }}>{t.menuSetup.ingredient}</button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: '10px', marginBottom: '24px' }}>
-              <input value={menuName} onChange={event => setMenuName(event.target.value)} placeholder={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} aria-label={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} style={menuInputStyle} />
-              <input value={menuCategory} onChange={event => setMenuCategory(event.target.value)} placeholder={t.menuSetup.category} aria-label={t.menuSetup.category} style={menuInputStyle} />
-              <input type="number" min="0" step="0.01" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder={isIngredient ? t.menuSetup.cost : t.menuSetup.price} aria-label={isIngredient ? t.menuSetup.cost : t.menuSetup.price} style={menuInputStyle} />
-              <button onClick={() => {
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', marginBottom: '24px' }}>
+              <input value={menuName} onChange={event => setMenuName(event.target.value)} placeholder={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} aria-label={isIngredient ? t.menuSetup.ingredientName : t.menuSetup.itemName} className="ui-input" />
+              <input value={menuCategory} onChange={event => setMenuCategory(event.target.value)} placeholder={t.menuSetup.category} aria-label={t.menuSetup.category} className="ui-input" />
+              <input type="number" min="0" step="0.01" value={menuPrice} onChange={event => setMenuPrice(event.target.value)} placeholder={isIngredient ? t.menuSetup.cost : t.menuSetup.price} aria-label={isIngredient ? t.menuSetup.cost : t.menuSetup.price} className="ui-input" />
+              <Button onClick={() => {
                 try {
                   // ponytail: minimal type forwarding
                   setMenuItems(addLocalMenuItem(menuName, menuCategory, Number(menuPrice) || 0, isIngredient ? 'INGREDIENT' : 'ITEM'));
@@ -912,7 +909,7 @@ export default function App() {
                 } catch (error) {
                   setConnectionError(error.message);
                 }
-              }} className="btn-pos" style={{ padding: '12px 18px' }}>{isIngredient ? t.menuSetup.addIngredient : t.menuSetup.addItem}</button>
+              }}>{isIngredient ? t.menuSetup.addIngredient : t.menuSetup.addItem}</Button>
             </div>
             {menuItems.length === 0 ? (
               <div style={{ padding: '32px', textAlign: 'center', border: '1px dashed var(--border-glass)', borderRadius: 0, color: 'var(--text-muted)' }}>
@@ -921,7 +918,7 @@ export default function App() {
             ) : menuItems.map(item => (
               <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', borderBottom: '1px solid var(--border-glass)' }}>
                 <span><strong>{item.name}</strong> · {item.category} · {money(Number(item.price))} {item.type === 'INGREDIENT' && <span style={{color: 'var(--accent-warning)'}}>{t.menuSetup.ingredientTag}</span>}</span>
-                <button onClick={() => setMenuItems(removeLocalMenuItem(item.id))} className="btn-secondary">{t.menuSetup.remove}</button>
+                <Button variant="secondary" size="sm" onClick={() => setMenuItems(removeLocalMenuItem(item.id))}>{t.menuSetup.remove}</Button>
               </div>
             ))}
           </div>
@@ -940,7 +937,7 @@ export default function App() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '26px', marginBottom: '40px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '26px', marginBottom: '40px' }}>
               <div className="glass-box" style={{ borderTop: '4px solid var(--primary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <h3 style={{ fontSize: '1.5rem', marginBottom: '12px' }}>{t.zreport.generalTitle}</h3>
@@ -948,9 +945,9 @@ export default function App() {
                     {t.zreport.generalBody}
                   </p>
                 </div>
-                <button disabled={!can('GENERAL_CASHOUT')} onClick={() => executeCorte('GENERAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', opacity: can('GENERAL_CASHOUT') ? 1 : 0.5 }}>
+                <Button size="lg" block disabled={!can('GENERAL_CASHOUT')} onClick={() => executeCorte('GENERAL')}>
                   {can('GENERAL_CASHOUT') ? t.zreport.generalRun : session?.plan === 'ENTERPRISE' ? t.zreport.generalLockedRole : t.zreport.generalLockedPlan}
-                </button>
+                </Button>
               </div>
 
               <div className="glass-box" style={{ borderTop: '4px solid var(--accent-success)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -960,9 +957,9 @@ export default function App() {
                     {t.zreport.individualBody}
                   </p>
                 </div>
-                <button disabled={!can('INDIVIDUAL_CASHOUT')} onClick={() => executeCorte('INDIVIDUAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', background: 'var(--accent-success)', color: 'var(--on-success)' }}>
+                <Button variant="success" size="lg" block disabled={!can('INDIVIDUAL_CASHOUT')} onClick={() => executeCorte('INDIVIDUAL')}>
                   {t.zreport.individualRun}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -974,12 +971,12 @@ export default function App() {
                     <span style={{ color: 'var(--accent-success)', fontWeight: 800, fontSize: '0.85rem', display: 'block' }}>{format(t.zreport.ticket, { id: lastZReport.id })}</span>
                     <h3 style={{ fontSize: '1.8rem' }}>{lastZReport.type}</h3>
                   </div>
-                  <button onClick={handlePrintTicket} className="btn-secondary no-print" style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--accent-success)', color: 'var(--on-success)', fontWeight: 800 }}>
+                  <Button variant="success" size="sm" onClick={handlePrintTicket} className="no-print">
                     <Printer size={16} /> {t.zreport.print}
-                  </button>
+                  </Button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px', marginBottom: '24px' }}>
                   <div style={{ background: 'var(--bg-input)', padding: '16px', borderRadius: 0 }}>
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase' }}>{t.zreport.gross}</span>
                     <strong style={{ fontSize: '1.5rem', color: 'var(--text-main)' }}>{lastZReport.gross_sales}</strong>
@@ -1076,11 +1073,11 @@ export default function App() {
               } catch (error) {
                 setShiftError(error.message);
               }
-            }} placeholder={t.shift.pin} aria-label={t.shift.pin} style={{ width: '100%', padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '12px' }} />}
+            }} placeholder={t.shift.pin} aria-label={t.shift.pin} className="ui-input" style={{ marginBottom: '12px' }} />}
             {shiftError && <p style={{ color: 'var(--accent-error)', marginBottom: '12px' }}>{shiftError}</p>}
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button onClick={() => { setShiftModalOpen(false); setShiftError(''); }} className="btn-secondary" style={{ flex: 1, padding: '12px' }}>{t.shift.close}</button>
-              {!localShift && <button onClick={async () => {
+              <Button variant="secondary" onClick={() => { setShiftModalOpen(false); setShiftError(''); }} style={{ flex: 1 }}>{t.shift.close}</Button>
+              {!localShift && <Button onClick={async () => {
                 try {
                   const next = await startLocalShift(shiftPin);
                   setLocalShift(next);
@@ -1090,7 +1087,7 @@ export default function App() {
                 } catch (error) {
                   setShiftError(error.message);
                 }
-              }} className="btn-pos" style={{ flex: 2, padding: '12px' }}>{t.shift.startButton}</button>}
+              }} style={{ flex: 2 }}>{t.shift.startButton}</Button>}
             </div>
         </Dialog>
       )}

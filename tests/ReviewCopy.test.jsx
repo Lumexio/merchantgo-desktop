@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../src/App.jsx';
@@ -19,18 +19,25 @@ const type = (input, value) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
+// The start screen's fields carry visible labels (shared <Field>).
+const byLabel = text => document.getElementById([...document.querySelectorAll('label')].find(label => label.textContent === text).htmlFor);
 const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.includes(text));
 const line = { menu_item_id: 'm1', qty: 1 };
+// App polls on timers; unmounting stops them before the test environment is torn down (else React runs without window).
+const roots = [];
+afterEach(async () => { await act(async () => roots.splice(0).forEach(root => root.unmount())); });
 const order = { id: 'o1', table: 'Express Counter', total: 3, items: ['Latte x1'], lines: [line], server: 'Sam', waiter: 'Sam', status: 'OPEN', time: 'Cloud', created_at: '2026-12-17T14:05:00Z' };
 
 async function signIn(session) {
   authenticatePin.mockResolvedValue({ token: 't', name: 'Sam', settings: { business_type: 'solo' }, ...session });
   const view = document.createElement('div');
   document.body.appendChild(view);
-  await act(async () => { createRoot(view).render(<><App /><UIHost /></>); });
+  const root = createRoot(view);
+  roots.push(root);
+  await act(async () => { root.render(<><App /><UIHost /></>); });
   await act(async () => {
-    type(document.querySelector('input[aria-label="Station code"]'), 'ABC');
-    type(document.querySelector('input[aria-label="Staff PIN"]'), '1234');
+    type(byLabel('Station code'), 'ABC');
+    type(byLabel('Staff PIN'), '1234');
   });
   await act(async () => { button('Connect Cloud Station').click(); });
 }

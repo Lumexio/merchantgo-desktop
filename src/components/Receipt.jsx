@@ -1,6 +1,6 @@
 import { money } from '../money.js';
 import { useI18n } from '../i18n.jsx';
-import { Dialog } from './ui/index.jsx';
+import { Button, Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- a receipt is paper: black on white in every theme so it prints and saves as PDF legibly.
 const paper = { background: '#fff', color: '#000', padding: '24px', borderRadius: 0, fontFamily: 'monospace', fontSize: '0.95rem', lineHeight: 1.5 };
@@ -44,8 +44,8 @@ export default function Receipt({ order, settings, onClose }) {
           <div style={{ textAlign: 'center' }}>{t.receipt.thanks}</div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-          <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.receipt.close}</button>
-          <button type="button" className="btn-pos" onClick={() => window.print()} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.receipt.print}</button>
+          <Button variant="secondary" onClick={onClose}>{t.receipt.close}</Button>
+          <Button onClick={() => window.print()}>{t.receipt.print}</Button>
         </div>
     </Dialog>
   );

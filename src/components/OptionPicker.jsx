@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { money } from '../money.js';
 import { useI18n } from '../i18n.jsx';
-import { Dialog } from './ui/index.jsx';
+import { Button, Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline values as the other desktop dialogs; the desktop app has no spacing tokens.
 /** Picks a menu item's priced add-ons (one per single-choice group, any number otherwise). The server prices them again. */
@@ -28,7 +28,7 @@ export default function OptionPicker({ item, onAdd, onClose }) {
           <fieldset key={group.name} style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: '6px' }}>
             <legend style={{ fontWeight: 700, marginBottom: '6px' }}>{group.name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>({group.required ? t.options.required : t.options.optional})</span></legend>
             {group.options.map(option => (
-              <label key={option.name} style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer' }}>
+              <label key={option.name} style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '48px', cursor: 'pointer' }}>
                 <input type={group.multiple ? 'checkbox' : 'radio'} name={group.name} checked={isPicked(group, option)} onChange={() => toggle(group, option)} onClick={() => !group.multiple && !group.required && isPicked(group, option) && toggle(group, option)} />
                 <span style={{ flex: 1 }}>{option.name}</span>
                 {Number(option.price) > 0 && <span style={{ color: 'var(--text-muted)' }}>+{money(Number(option.price))}</span>}
@@ -39,8 +39,8 @@ export default function OptionPicker({ item, onAdd, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
           <strong style={{ fontSize: '1.4rem' }}>{money(price)}</strong>
           <div style={{ display: 'flex', gap: '12px' }}>
-            <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.options.cancel}</button>
-            <button type="submit" className="btn-pos" disabled={missing.length > 0} style={{ padding: '12px 18px', minHeight: '44px', opacity: missing.length ? 0.5 : 1 }}>{t.options.add}</button>
+            <Button variant="secondary" onClick={onClose}>{t.options.cancel}</Button>
+            <Button type="submit" disabled={missing.length > 0}>{t.options.add}</Button>
           </div>
         </div>
     </Dialog>

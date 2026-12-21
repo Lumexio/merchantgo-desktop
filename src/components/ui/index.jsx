@@ -51,10 +51,15 @@ export function Dialog({ as: Tag = 'div', onClose, children, className = '', bac
   );
 }
 
-const VARIANTS = { primary: 'btn-pos', secondary: 'btn-secondary', danger: 'btn-secondary ui-danger' };
+const VARIANTS = { primary: 'btn-pos', secondary: 'btn-secondary', danger: 'btn-secondary ui-danger', success: 'btn-pos ui-success' };
 
-export function Button({ variant = 'primary', type = 'button', className = '', ...props }) {
-  return <button type={type} className={`${VARIANTS[variant]} ${className}`.trim()} {...props} />;
+/**
+ * Every action button: 48 px minimum, the pressed shadow, and a dimmed look when disabled (styles in index.css).
+ * size: sm for toolbars and inline rows, lg for the one action that ends a screen (pay, run the cashout). block: full width.
+ */
+export function Button({ variant = 'primary', size = 'md', block = false, type = 'button', className = '', ...props }) {
+  const classes = [VARIANTS[variant], size !== 'md' && `ui-${size}`, block && 'ui-block', className].filter(Boolean).join(' ');
+  return <button type={type} className={classes} {...props} />;
 }
 
 /** A labelled input with an optional hint or error, announced with the field. */

@@ -15,7 +15,7 @@ async function request(path, token, options = {}) {
     },
   });
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(json.message || `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(json.message || `HTTP ${response.status}`), { status: response.status });
   return json.data ?? json;
 }
 
@@ -140,28 +140,40 @@ export function readDesktopQueue() {
   }
 }
 
+// The server answered and said no (bad request, not found, conflict): retrying cannot help. No answer, an expired
+// sign-in or a busy server can, so those stay queued.
+const refused = error => error.status >= 400 && error.status < 500 && ![401, 408, 429].includes(error.status);
+
+/**
+ * Sends what was saved offline. Returns `dropped`: operations the server refused (or old offline cashouts, which are no
+ * longer replayed because they would close a later shift under whoever signs in next), so the register can say so.
+ */
 export async function flushDesktopQueue(token) {
   const queue = readDesktopQueue();
-  if (!queue.length) return { synced: 0, remaining: 0 };
+  if (!queue.length) return { synced: 0, remaining: 0, dropped: [] };
 
   const remaining = [];
+  const dropped = [];
   let synced = 0;
   for (const operation of queue) {
+    if (operation.kind === 'cashout') {
+      dropped.push({ operation, reason: 'cashout' });
+      continue;
+    }
     try {
       if (operation.kind === 'settle_order') {
         await settleCloudOrder(token, operation.payload.orderId, operation.payload.paymentMethod, operation.payload.tip, operation.payload.payments, operation.payload.terminalChargeId);
       } else if (operation.kind === 'transfer_order') {
         await transferCloudOrder(token, operation.payload.orderId, operation.payload.staffName);
-      } else if (operation.kind === 'cashout') {
-        await executeCashout(token, operation.payload.type);
       }
       synced += 1;
-    } catch {
-      remaining.push(operation);
+    } catch (error) {
+      if (refused(error)) dropped.push({ operation, reason: error.message });
+      else remaining.push(operation);
     }
   }
   localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
-  return { synced, remaining: remaining.length };
+  return { synced, remaining: remaining.length, dropped };
 }
 
 // Card terminals (Mercado Pago Point), connected by the owner in the web app.

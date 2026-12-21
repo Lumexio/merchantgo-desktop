@@ -12,11 +12,6 @@ const luminance = hex => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const hex = color => {
-  if (!color.startsWith('#')) return color.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
-  const digits = color.slice(1);
-  return digits.length === 3 ? digits.replace(/./g, d => d + d) : digits;
-};
 
 describe('UI review quick fixes (desktop)', () => {
   beforeEach(() => {
@@ -35,8 +30,9 @@ describe('UI review quick fixes (desktop)', () => {
     expect(labels).toEqual(expect.arrayContaining([money(76), money(80), money(100)]));
     expect(labels).not.toContain('$20');
 
+    // The card button uses the theme's action pair, which the next test holds to 4.5:1 or more in every theme.
     const card = [...view.querySelectorAll('button')].find(b => b.textContent.includes('Record card payment'));
-    expect(contrast(hex(card.style.color), hex(card.style.background))).toBeGreaterThanOrEqual(4.5);
+    expect([card.style.background, card.style.color]).toEqual(['var(--action)', 'var(--on-action)']);
   });
 
   it('puts readable text on the primary buttons in every theme', () => {

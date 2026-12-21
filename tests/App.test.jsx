@@ -72,8 +72,8 @@ describe('MerchantGo Desktop Application Smoke & Core Logic', () => {
   });
 
   it('manages local orders lifecycle in offline mode', async () => {
-    await createLocalAdmin('Manager', '1234', 'SOLO_FOOD_TRUCK');
-    await startLocalShift('1234');
+    await createLocalAdmin('Manager', '4731', 'SOLO_FOOD_TRUCK');
+    await startLocalShift('4731');
 
     const order = createLocalOrder('Table 4', 25.5, ['Tacos x2']);
     expect(order.id).toBeDefined();
@@ -90,8 +90,8 @@ describe('MerchantGo Desktop Application Smoke & Core Logic', () => {
   it('signs staff in with the station code and PIN, and remembers the station code', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { token: 'staff.x' } }) });
     global.fetch = fetchMock;
-    await authenticatePin('ABCD2345', '1234');
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ stationCode: 'ABCD2345', pin: '1234' });
+    await authenticatePin('ABCD2345', '4731');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ stationCode: 'ABCD2345', pin: '4731' });
 
     localStorage.setItem('merchantgo.desktop.stationCode', 'WXYZ6789');
     const html = renderToString(React.createElement(App));

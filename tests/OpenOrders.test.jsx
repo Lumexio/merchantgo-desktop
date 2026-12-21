@@ -52,8 +52,8 @@ describe('open orders at the cashier', () => {
   });
 
   it('offers the offline register\'s own staff', async () => {
-    await createLocalAdmin('Ana', '1234', 'MULTI_STATION_BAR');
-    await addLocalStaff('Lu', '5678');
+    await createLocalAdmin('Ana', '4731', 'MULTI_STATION_BAR');
+    await addLocalStaff('Lu', '5826');
     expect(listLocalStaffNames()).toEqual(['Ana', 'Lu']);
   });
 });

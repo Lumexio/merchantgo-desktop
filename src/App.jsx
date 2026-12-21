@@ -11,6 +11,7 @@ import {
   voidCloudOrder,
   flushDesktopQueue,
   enqueueDesktopOperation,
+  readDesktopQueue,
   loginMerchantGoAccount,
   settleCloudOrder,
   transferCloudOrder,
@@ -19,7 +20,7 @@ import {
   fetchStaffNames,
   BRANCH_KEY,
 } from './api/kdsService';
-import { TerminalPicker, payByCard, payCardParts } from './components/TerminalPayment.jsx';
+import { TerminalPicker, approvedCharges, keepCharges, payByCardFor, payCardParts } from './components/TerminalPayment.jsx';
 import RegisterView from './RegisterView';
 import {
   addLocalMenuItem,
@@ -64,7 +65,7 @@ const DesktopModifierModal = ({ item, onClose, onConfirm }) => {
   return (
     <Dialog onClose={onClose} aria-labelledby="note-title" className="glass-panel" style={{ width: '480px', padding: '32px', position: 'relative' }}>
         <h2 id="note-title" style={{ fontSize: '1.8rem', marginBottom: '16px', color: 'var(--text-main)' }}>{t.note.title}</h2>
-        <span style={{ fontSize: '1.2rem', color: '#00b368', fontWeight: 800, marginBottom: '24px', display: 'block' }}>{item.name}</span>
+        <span style={{ fontSize: '1.2rem', color: 'var(--primary)', fontWeight: 800, marginBottom: '24px', display: 'block' }}>{item.name}</span>
         <input autoFocus type="text" maxLength={80} aria-label={t.note.label} placeholder={t.note.label} value={note} onChange={event => setNote(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} style={{ width: '100%', padding: '14px', borderRadius: 0, border: '1px solid var(--border-glass)', background: 'var(--bg-input)', color: 'var(--text-main)', marginBottom: '28px' }} />
         <div style={{ display: 'flex', gap: '12px' }}>
           <button onClick={onClose} className="btn-secondary" style={{ flex: 1, padding: '14px' }}>{t.note.cancel}</button>
@@ -147,6 +148,8 @@ export default function App() {
   const [transferring, setTransferring] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [selectedStaffForOrders, setSelectedStaffForOrders] = useState(null);
+  // Bumped by F5 to fetch the orders again.
+  const [refreshTick, setRefreshTick] = useState(0);
   const [menuItems, setMenuItems] = useState(() => getLocalCatalog());
   const [menuName, setMenuName] = useState('');
   const [menuCategory, setMenuCategory] = useState('');
@@ -158,7 +161,8 @@ export default function App() {
     const handleKeydown = (e) => {
       // F1=Help, F2=New Order, F5=Refresh, Esc=Cancel (partial US-8.2 implementation)
       if (e.key === 'F2') { e.preventDefault(); setActiveTab('register'); }
-      if (e.key === 'F5') { e.preventDefault(); window.location.reload(); }
+      // Reloading would sign the cashier out and drop an open card payment; F5 only fetches the orders again.
+      if (e.key === 'F5') { e.preventDefault(); setRefreshTick(tick => tick + 1); }
       if (e.key === 'Escape') setActiveDesktopMod(null);
     };
     window.addEventListener('keydown', handleKeydown);
@@ -188,18 +192,23 @@ export default function App() {
     // Picks up waiter orders, voids and transfers made on other devices.
     const interval = setInterval(refresh, 10000);
     return () => clearInterval(interval);
-  }, [session]);
+  }, [session, refreshTick]);
 
   useEffect(() => {
     if (!session?.token || session?.offline) return;
-    flushDesktopQueue(session.token).catch(() => null);
-    
+    // Anything the server refused is gone from the queue; say what, and that a card charged for it needs a refund.
+    const flush = () => flushDesktopQueue(session.token).then(result => (result?.dropped || []).forEach(({ operation, reason }) => {
+      const why = reason === 'cashout' ? t.alerts.cashoutOffline : reason;
+      notify(`${format(t.alerts.syncRefused, { reason: why })}${operation.payload?.terminalChargeId ? ` ${t.alerts.syncRefusedCard}` : ''}`, 'error');
+    })).catch(() => null);
+    flush();
+
     // US-7.2 Background sync queue loop
     const interval = setInterval(() => {
-      if (navigator.onLine) flushDesktopQueue(session.token).catch(() => null);
+      if (navigator.onLine) flush();
     }, 30000);
-    
-    const handleOnline = () => flushDesktopQueue(session.token).catch(() => null);
+
+    const handleOnline = () => flush();
     window.addEventListener('online', handleOnline);
     
     return () => {
@@ -223,18 +232,13 @@ export default function App() {
     };
   }, [session]);
 
-  // ponytail: Prevent closing app if offline queue is pending
-  useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      const queue = JSON.parse(localStorage.getItem('pos_offline_queue') || '[]');
-      if (queue.length > 0) {
-        e.preventDefault();
-        e.returnValue = t.alerts.unsynced;
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
+  // The window asks the page before closing (see public/electron.cjs): sales still waiting to sync only go up the next
+  // time someone signs in, so closing with some left asks first. Electron would cancel a blocked close without a word.
+  useEffect(() => window.merchantGoDesktop?.onCloseRequested(async () => {
+    if (!readDesktopQueue().length || await ask(t.alerts.unsynced, { danger: true, confirmLabel: t.alerts.closeAnyway })) {
+      window.merchantGoDesktop.closeWindow();
+    }
+  }), [t]);
 
   // The system print dialog: pick a receipt printer or save as PDF. Only the .print-area card prints (see index.css).
   const handlePrintTicket = () => window.print();
@@ -242,7 +246,7 @@ export default function App() {
   const executeCorte = async (type) => {
     if (session?.token) {
       try {
-        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { enqueueDesktopOperation({ kind: 'cashout', payload: { type } }); return notify(t.alerts.cashoutQueued); } else throw e; }
+        let result; try { result = await executeCashout(session.token, type); } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) { return notify(t.alerts.cashoutOffline, 'error'); } else throw e; } // replayed later it would close a later shift
         const report = result.z_report_ticket;
         setLastZReport({
           id: `Z-${Date.now().toString(36).toUpperCase()}`,
@@ -321,8 +325,9 @@ export default function App() {
     // A terminal chosen on this register takes the card; otherwise the cashier confirms the terminal approved it.
     let terminalChargeId;
     if (method === 'CARD') {
-      const card = await payByCard({ token: session?.token, amount: amount + tip, confirmMessage: format(t.alerts.cardPrompt, { amount: money(amount + tip) }) });
+      const card = await payByCardFor(id, { token: session?.token, amount: amount + tip, confirmMessage: format(t.alerts.cardPrompt, { amount: money(amount + tip) }) });
       if (!card.ok) return;
+      warnCharged(card.unused);
       terminalChargeId = card.terminalChargeId;
     }
 
@@ -330,6 +335,7 @@ export default function App() {
       if (session?.token) {
         let settled = null;
         try { settled = (await settleCloudOrder(session.token, id, method, tip, undefined, terminalChargeId))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip, terminalChargeId } }); else throw e; }
+        keepCharges(id, []);
         setAccounts(current => current.filter(account => account.id !== id));
         setReceipt(settled || { ...targetAccount, tip, payment_method: method, settled_at: new Date().toISOString() });
       }
@@ -347,22 +353,32 @@ export default function App() {
         }
       }
           } catch (error) {
-      setConnectionError(error.message);
+      setConnectionError(refusedMessage(error, id));
     }
   };
 
-  // Given up part way through a split: amounts already charged on the terminal must be refunded in Mercado Pago.
-  const warnCharged = charged => {
-    if (charged.length) notify(format(t.terminal.charged, { amounts: charged.map(money).join(', ') }), 'error');
+  // Charges approved on the terminal that no recorded sale holds: they must be refunded in Mercado Pago.
+  const chargedNote = charges => format(t.terminal.charged, { amounts: charges.map(charge => money(charge.amount)).join(', ') });
+  const warnCharged = charges => {
+    if (charges.length) notify(chargedNote(charges), 'error');
+  };
+  // The customer has paid but the server refused the sale: say so, or they are charged again or leave unrecorded.
+  const refusedMessage = (error, saleKey) => {
+    const kept = approvedCharges(saleKey);
+    return kept.length ? `${error.message} ${chargedNote(kept)}` : error.message;
   };
 
   const paySplitAccount = async (account, payments) => {
     // Card parts go to this register's terminal one by one, or the cashier confirms the terminal approved them.
-    const paid = await payCardParts({ token: session.token, payments, confirmMessage: total => format(t.alerts.cardPrompt, { amount: money(total) }) });
-    if (!paid.payments) return warnCharged(paid.charged);
+    const paid = await payCardParts({ token: session.token, payments, confirmMessage: total => format(t.alerts.cardPrompt, { amount: money(total) }), approved: approvedCharges(account.id) });
+    keepCharges(account.id, paid.charges);
+    if (!paid.payments) return warnCharged(paid.charges);
     payments = paid.payments;
     let settled = null;
-    try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
+    try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (!(e.message.includes('fetch') || e.message.includes('Network'))) throw new Error(refusedMessage(e, account.id)); if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
+    // A charge from an earlier try that no part matched any more (the split changed) is paid but in no sale.
+    warnCharged(paid.charges.filter(charge => !payments.some(part => part.terminal_charge_id === charge.id)));
+    keepCharges(account.id, []);
     setAccounts(current => current.filter(entry => entry.id !== account.id));
     setSplitting(null);
     setReceipt(settled || { ...account, payments, tip: payments.reduce((sum, part) => sum + (part.tip || 0), 0), settled_at: new Date().toISOString() });
@@ -469,7 +485,7 @@ export default function App() {
           <h1 style={{ fontSize: '2.4rem', marginBottom: '8px', color: 'var(--text-main)' }}>MerchantGo</h1>
           <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>{t.start.tagline}</p>
           <LanguageSelect style={{ marginBottom: '24px', padding: '8px 12px', borderRadius: 0, background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid var(--border-glass)' }} />
-          {connectionError && <p style={{ color: 'var(--accent-error)', marginBottom: '16px' }}>{connectionError}</p>}
+          {connectionError && <p role="alert" style={{ color: 'var(--accent-error)', marginBottom: '16px' }}>{connectionError}</p>}
           
           {!isSettingUpOffline ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -543,7 +559,7 @@ export default function App() {
       {/* TERMINAL HEADER */}
       <header style={{ borderBottom: '1px solid var(--border-glass)', padding: '16px 24px', backgroundColor: 'var(--header-bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '44px', height: '44px', borderRadius: 0, background: 'linear-gradient(135deg, var(--primary), #993d00)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-main)', fontWeight: 800, fontSize: '1.4rem', boxShadow: '0 4px 15px rgba(var(--primary-rgb, 255, 107, 0), 0.4)' }}>
+          <div style={{ width: '44px', height: '44px', borderRadius: 0, background: 'var(--action)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--on-action)', fontWeight: 800, fontSize: '1.4rem', boxShadow: '0 4px 15px rgba(var(--primary-rgb, 255, 107, 0), 0.4)' }}>
             D
           </div>
           <div>
@@ -606,7 +622,7 @@ export default function App() {
         </div>
       )}
       {connectionError && (
-        <div style={{ padding: '10px 24px', background: 'rgba(var(--accent-error-rgb, 255, 77, 77),.15)', color: 'var(--accent-error)', textAlign: 'center' }}>
+        <div role="alert" style={{ padding: '10px 24px', background: 'rgba(var(--accent-error-rgb, 255, 77, 77),.15)', color: 'var(--accent-error)', textAlign: 'center' }}>
           {connectionError}
         </div>
       )}
@@ -633,16 +649,22 @@ export default function App() {
                   setTimeout(() => setKdsWarning(false), 6000);
                 } else if (session?.token) {
                   // A terminal on this register takes the card before the sale is recorded; cancelling keeps the cart.
+                  // The cart is the sale: retrying the same cart reuses its approved charges, a different cart never does.
+                  const saleKey = `express:${JSON.stringify(items)}`;
                   let terminalChargeId;
+                  let charges = [];
                   if (method === 'CARD') {
-                    const card = await payByCard({ token: session.token, amount: total + tip });
+                    const card = await payByCardFor(saleKey, { token: session.token, amount: total + tip });
                     if (!card.ok) return false;
+                    warnCharged(card.unused);
                     terminalChargeId = card.terminalChargeId;
                   }
                   if (payments) {
-                    const paid = await payCardParts({ token: session.token, payments });
-                    if (!paid.payments) { warnCharged(paid.charged); return false; }
+                    const paid = await payCardParts({ token: session.token, payments, approved: approvedCharges(saleKey) });
+                    keepCharges(saleKey, paid.charges);
+                    if (!paid.payments) { warnCharged(paid.charges); return false; }
                     payments = paid.payments;
+                    charges = paid.charges;
                   }
                   const payload = expressOrderPayload(items, total);
                   try {
@@ -650,8 +672,10 @@ export default function App() {
                   } catch (e) {
                     if (e.message.includes('fetch') || e.message.includes('Network')) {
                       enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip, payments, terminalChargeId } });
-                    } else throw e;
+                    } else throw new Error(refusedMessage(e, saleKey));
                   }
+                  if (payments) warnCharged(charges.filter(charge => !payments.some(part => part.terminal_charge_id === charge.id)));
+                  keepCharges(saleKey, []);
                   // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
                   settled ||= { id: payload.id, items: payload.items, total, tax, tip: payments ? payments.reduce((sum, part) => sum + (part.tip || 0), 0) : tip, payment_method: method, payments, settled_at: new Date().toISOString() };
                 }
@@ -733,7 +757,7 @@ export default function App() {
                               <td style={{ padding: '16px', fontWeight: 600 }}>{shownName(txn.table, t)}</td>
                               <td style={{ padding: '16px' }}>{txn.operatorName}</td>
                               <td style={{ padding: '16px' }}>
-                                <span style={{ padding: '4px 8px', borderRadius: 0, fontSize: '0.8rem', background: txn.paymentMethod === 'CASH' ? 'rgba(0, 255, 102, 0.1)' : 'rgba(33, 150, 243, 0.1)', color: txn.paymentMethod === 'CASH' ? 'var(--accent-success)' : '#2196F3' }}>
+                                <span style={{ padding: '4px 8px', borderRadius: 0, fontSize: '0.8rem', border: '1px solid currentColor', color: txn.paymentMethod === 'CASH' ? 'var(--accent-success)' : 'var(--primary)' }}>
                                   {t.methods[txn.paymentMethod] || txn.paymentMethod}
                                 </span>
                               </td>
@@ -806,7 +830,7 @@ export default function App() {
                                     const updatedItems = acc.items.filter((_, index) => index !== idx);
                                     updateLocalOrder(acc.id, updatedItems, acc.total);
                                     setAccounts(accounts.map(a => a.id === acc.id ? { ...a, items: updatedItems } : a));
-                                  }} style={{ cursor: 'pointer', minWidth: '32px', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-error, #ff4444)', fontWeight: 800, padding: '4px 10px', background: 'rgba(255,68,68,0.1)', border: 'none', borderRadius: '4px' }}><span aria-hidden="true">X</span></button>
+                                  }} style={{ cursor: 'pointer', minWidth: '32px', minHeight: '32px', fontSize: '0.75rem', color: 'var(--accent-error)', fontWeight: 800, padding: '4px 10px', background: 'transparent', border: '1px solid currentColor', borderRadius: 0 }}><span aria-hidden="true">X</span></button>
                                 </div>
                               </li>
                             ))}
@@ -829,7 +853,7 @@ export default function App() {
                         )}
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                          <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', background: '#00cc52', color: '#000', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
+                          <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CASH')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', background: 'var(--accent-success)', color: 'var(--on-success)', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
                             {t.accounts.cash}
                           </button>
                           <button disabled={!can('SETTLE_ORDER')} onClick={() => settleAccount(acc.id, 'CARD')} className="btn-pos" style={{ padding: '14px', fontSize: '0.95rem', opacity: can('SETTLE_ORDER') ? 1 : 0.5 }}>
@@ -936,7 +960,7 @@ export default function App() {
                     {t.zreport.individualBody}
                   </p>
                 </div>
-                <button disabled={!can('INDIVIDUAL_CASHOUT')} onClick={() => executeCorte('INDIVIDUAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', background: '#00cc52', color: '#000' }}>
+                <button disabled={!can('INDIVIDUAL_CASHOUT')} onClick={() => executeCorte('INDIVIDUAL')} className="btn-pos" style={{ width: '100%', padding: '14px', fontSize: '1.05rem', background: 'var(--accent-success)', color: 'var(--on-success)' }}>
                   {t.zreport.individualRun}
                 </button>
               </div>

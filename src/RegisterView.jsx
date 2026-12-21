@@ -131,7 +131,7 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                <button 
                  key={amt} 
                  onClick={() => setCashTendered(amt)}
-                 style={{ padding: '10px', background: cashTendered === amt ? '#00cc52' : 'var(--glass-overlay)', color: cashTendered === amt ? '#000' : 'var(--text-main)', border: 'none', borderRadius: 0, fontWeight: 800, cursor: 'pointer' }}
+                 style={{ padding: '10px', background: cashTendered === amt ? 'var(--accent-success)' : 'var(--glass-overlay)', color: cashTendered === amt ? 'var(--on-success)' : 'var(--text-main)', border: 'none', borderRadius: 0, fontWeight: 800, cursor: 'pointer' }}
                >
                  {money(amt)}
                </button>
@@ -144,11 +144,11 @@ export default function RegisterView({ menuItems, session, onSettle }) {
           )}
 
           <div style={{ display: 'flex', gap: '12px' }}>
-            <button disabled={cart.length === 0} onClick={() => handlePay('CASH')} className="btn-staff" style={{ flex: 1, background: '#00cc52', color: '#000', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <button disabled={cart.length === 0} onClick={() => handlePay('CASH')} className="btn-staff" style={{ flex: 1, background: 'var(--accent-success)', color: 'var(--on-success)', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
               {t.register.cashPay}
             </button>
             {/* Card payments are taken on the restaurant's own terminal and recorded here; there is no terminal integration yet. */}
-            <button disabled={cart.length === 0} onClick={() => handlePay('CARD')} className="btn-staff" style={{ flex: 1, background: '#4f46e5', color: '#fff', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
+            <button disabled={cart.length === 0} onClick={() => handlePay('CARD')} className="btn-staff" style={{ flex: 1, background: 'var(--action)', color: 'var(--on-action)', padding: '14px', opacity: cart.length === 0 ? 0.5 : 1 }}>
               {t.register.recordCard}
             </button>
           </div>

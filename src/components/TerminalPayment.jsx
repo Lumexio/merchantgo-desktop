@@ -22,29 +22,50 @@ export async function payByCard({ token, amount, confirmMessage }) {
   return new Promise(resolve => open({ token, terminalId, amount: cents(amount), resolve }));
 }
 
+// Charges the terminal approved whose sale the server has not recorded yet, per sale (an order id, or an express
+// cart). Only a retry of that same sale reuses them, so another customer's sale can never be paid with them.
+const unrecorded = new Map();
+export const approvedCharges = saleKey => unrecorded.get(saleKey) || [];
+export const keepCharges = (saleKey, charges) => (charges.length ? unrecorded.set(saleKey, charges) : unrecorded.delete(saleKey));
+
+/**
+ * One card payment for a sale: reuses a charge already approved for this sale and amount, otherwise charges the
+ * terminal (or asks with `confirmMessage`). `unused` is an earlier charge for this sale that no longer fits the total.
+ */
+export async function payByCardFor(saleKey, { token, amount, confirmMessage }) {
+  const [kept] = approvedCharges(saleKey);
+  if (kept && kept.amount === cents(amount)) return { ok: true, terminalChargeId: kept.id };
+  const paid = await payByCard({ token, amount, confirmMessage });
+  if (paid.ok && paid.terminalChargeId) keepCharges(saleKey, [{ id: paid.terminalChargeId, amount: cents(amount) }]);
+  return { ...paid, unused: paid.ok && kept ? [kept] : [] };
+}
+
 /**
  * The card parts of a split, charged on the terminal one after another. Returns the parts carrying their charges, or
- * `payments: null` with the amounts already charged when the cashier gives up part way (those need a refund).
+ * `payments: null` when the cashier gives up part way. `charges` lists every approved card either way: until a sale
+ * records them they need a refund, so pass them back as `approved` on a retry and a part of the same amount reuses one.
  */
-export async function payCardParts({ token, payments, confirmMessage }) {
+export async function payCardParts({ token, payments, confirmMessage, approved = [] }) {
   const card = payments.filter(part => part.method === 'CARD');
-  if (!card.length) return { payments, charged: [] };
+  if (!card.length) return { payments, charges: [] };
   if (!token || !localStorage.getItem(TERMINAL_KEY)) {
-    if (!confirmMessage) return { payments, charged: [] };
+    if (!confirmMessage) return { payments, charges: [] };
     const total = card.reduce((sum, part) => sum + part.amount + (part.tip || 0), 0);
-    return { payments: (await ask(confirmMessage(total))) ? payments : null, charged: [] };
+    return { payments: (await ask(confirmMessage(total))) ? payments : null, charges: [] };
   }
-  const charged = [];
+  const unused = [...approved];
+  const charges = [];
   const result = [];
   for (const part of payments) {
     if (part.method !== 'CARD') { result.push(part); continue; }
     const amount = cents(part.amount + (part.tip || 0));
-    const paid = await payByCard({ token, amount });
-    if (!paid.ok) return { payments: null, charged };
-    charged.push(amount);
-    result.push({ ...part, terminal_charge_id: paid.terminalChargeId });
+    const reuse = unused.findIndex(charge => charge.amount === amount);
+    const charge = reuse >= 0 ? unused.splice(reuse, 1)[0] : await payByCard({ token, amount }).then(paid => (paid.ok && paid.terminalChargeId ? { id: paid.terminalChargeId, amount } : null));
+    if (!charge) return { payments: null, charges: [...charges, ...unused] };
+    charges.push(charge);
+    result.push({ ...part, terminal_charge_id: charge.id });
   }
-  return { payments: result, charged };
+  return { payments: result, charges: [...charges, ...unused] };
 }
 
 /** Mounted once next to the UI host: shows the terminal while a customer pays. */

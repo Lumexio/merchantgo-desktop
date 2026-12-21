@@ -8,6 +8,11 @@ const SHIFTS_KEY = `${PREFIX}closed-shifts`;
 const REPORTS_KEY = `${PREFIX}zreports`;
 const CATALOG_KEY = `${PREFIX}catalog`;
 const AUDIT_KEY = `${PREFIX}audit-logs`;
+const PIN_LOCK_KEY = `${PREFIX}pin-lock`;
+const PIN_ITERATIONS = 100_000;
+const PIN_FREE_TRIES = 5;
+const PIN_LOCK_BASE_MS = 30_000;
+const PIN_LOCK_MAX_MS = 15 * 60_000;
 const SNAPSHOT_SCHEMA = 'merchantgo.snapshot';
 const SNAPSHOT_VERSION = 2;
 
@@ -50,13 +55,49 @@ function requireConfig() {
   return value;
 }
 
-async function hashPin(pin) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+
+// The same PIN rules as the Android register. A 4-digit PIN has only 10,000 values, so a slow salted hash only buys
+// time; the lockout below is the real guard.
+async function hashPin(pin, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: PIN_ITERATIONS }, key, 256);
+  return `pbkdf2$${hex(bits)}`;
+}
+
+/** Matches a PIN against stored hashes, new (salted) or old (plain SHA-256, upgraded on the next good sign-in). */
+async function pinMatcher(pin, local) {
+  local.pinSalt ||= hex(crypto.getRandomValues(new Uint8Array(16)));
+  const [current, legacy] = await Promise.all([
+    hashPin(pin, local.pinSalt),
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin)).then(hex),
+  ]);
+  return { current, matches: member => member.pinHash === current || member.pinHash === legacy };
+}
+
+function assertNotLocked() {
+  const { lockedUntil = 0 } = read(PIN_LOCK_KEY, {});
+  const wait = lockedUntil - Date.now();
+  if (wait > 0) throw new Error(format(strings().errors.pinLocked, { seconds: Math.ceil(wait / 1000) }));
+}
+
+// After 5 wrong PINs each further miss locks the keypad, 30 s doubling up to 15 min.
+// shortcut: the lock lives in this computer's storage and clock; changing the clock skips it.
+function recordPinFailure() {
+  const next = (read(PIN_LOCK_KEY, {}).failures ?? 0) + 1;
+  const lockMs = next < PIN_FREE_TRIES ? 0 : Math.min(PIN_LOCK_BASE_MS * 2 ** (next - PIN_FREE_TRIES), PIN_LOCK_MAX_MS);
+  write(PIN_LOCK_KEY, { failures: next, lockedUntil: Date.now() + lockMs });
+}
+
+// No digit four times, no straight run (1234, 9876), no year 1900 to 2099: the PINs people try first.
+function isGuessablePin(pin) {
+  const steps = [1, 2, 3].map(index => Number(pin[index]) - Number(pin[index - 1]));
+  return /^(\d)\1{3}$/.test(pin) || steps.every(step => step === 1) || steps.every(step => step === -1) || /^(19|20)\d\d$/.test(pin);
 }
 
 function assertPin(pin) {
   if (!/^\d{4}$/.test(pin)) throw new Error(strings().errors.pinFormat);
+  if (isGuessablePin(pin)) throw new Error(strings().errors.pinGuessable);
 }
 
 function sessionFor(staff, local) {
@@ -109,6 +150,7 @@ export function isSoloBusiness(session) {
 export async function createLocalAdmin(name, pin, mode = 'SOLO_FOOD_TRUCK') {
   assertPin(pin);
   const deviceId = crypto.randomUUID();
+  const pinSalt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const staff = {
     id: crypto.randomUUID(),
     deviceId,
@@ -116,9 +158,9 @@ export async function createLocalAdmin(name, pin, mode = 'SOLO_FOOD_TRUCK') {
     name: name.trim() || 'Local Admin',
     role: 'OWNER',
     active: true,
-    pinHash: await hashPin(pin),
+    pinHash: await hashPin(pin, pinSalt),
   };
-  const local = { deviceId, businessName: '', mode, staff: [staff] };
+  const local = { deviceId, businessName: '', mode, staff: [staff], pinSalt };
   write(CONFIG_KEY, local);
   return sessionFor(staff, local);
 }
@@ -141,8 +183,8 @@ export async function addLocalStaff(name, pin) {
   assertPin(pin);
   const local = requireConfig();
   if (local.mode === 'SOLO_FOOD_TRUCK') throw new Error(strings().errors.soloOnlyAdmin);
-  const pinHash = await hashPin(pin);
-  if (local.staff.some(member => member.pinHash === pinHash)) throw new Error(strings().errors.pinTaken);
+  const { current: pinHash, matches } = await pinMatcher(pin, local);
+  if (local.staff.some(matches)) throw new Error(strings().errors.pinTaken);
   local.staff.push({
     id: crypto.randomUUID(),
     deviceId: local.deviceId,
@@ -157,9 +199,18 @@ export async function addLocalStaff(name, pin) {
 
 export async function authenticateLocalPin(pin) {
   const local = requireConfig();
-  const pinHash = await hashPin(pin);
-  const staff = local.staff.find(member => member.active && member.pinHash === pinHash);
-  if (!staff) throw new Error(strings().errors.invalidPin);
+  assertNotLocked();
+  const { current, matches } = await pinMatcher(pin, local);
+  const staff = local.staff.find(member => member.active && matches(member));
+  if (!staff) {
+    recordPinFailure();
+    throw new Error(strings().errors.invalidPin);
+  }
+  localStorage.removeItem(PIN_LOCK_KEY);
+  if (staff.pinHash !== current) {
+    staff.pinHash = current;
+    write(CONFIG_KEY, local);
+  }
   const shift = getLocalShift();
   if (shift && shift.staffId !== staff.id) throw new Error(format(strings().errors.closeShiftFirst, { name: shift.staffName }));
   return sessionFor(staff, local);

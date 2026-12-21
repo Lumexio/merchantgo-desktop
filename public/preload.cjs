@@ -1,18 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('merchantGoIPC', {
-  send: (channel, data) => {
-    const validChannels = ['sync-stockmachine'];
-    if (validChannels.includes(channel)) {
-      ipcRenderer.send(channel, data);
-    }
+// The only bridge the page gets: answer the window's close request (to warn about unsynced sales) and close it.
+contextBridge.exposeInMainWorld('merchantGoDesktop', {
+  onCloseRequested: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on('close-requested', handler);
+    ipcRenderer.send('close-guard-ready');
+    return () => ipcRenderer.removeListener('close-requested', handler);
   },
-  on: (channel, func) => {
-    const validChannels = ['websocket-sync-event'];
-    if (validChannels.includes(channel)) {
-      ipcRenderer.on(channel, (_event, ...args) => func(...args));
-    }
-  }
+  closeWindow: () => ipcRenderer.send('close-window'),
 });
-
-console.log('⚡ [MerchantGo Preload] Context bridge exposed successfully for POS cashier terminal.');

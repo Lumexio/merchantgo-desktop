@@ -171,6 +171,8 @@ h1, h2, h3, h4 {
   font: 700 0.92rem var(--font-mono); white-space: nowrap; cursor: pointer;
 }
 .ui-chip[aria-pressed='true'], .ui-chip[aria-checked='true'] { background: var(--accent-success); color: var(--on-success); }
+/* Cash amounts: three side by side in the cart, so they may shrink on a narrow window. */
+.ui-chip-lg { min-width: 0; padding: 0 6px; font-size: clamp(0.9rem, 3.5vw, 1.05rem); }
 
 /* A button that is only an icon or a short mark; it still needs an aria-label. */
 .ui-icon {

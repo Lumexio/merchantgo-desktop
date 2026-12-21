@@ -131,9 +131,8 @@ export default function RegisterView({ menuItems, session, onSettle }) {
                  key={amt} 
                  type="button"
                  onClick={() => setCashTendered(amt)}
-                 className="ui-chip"
+                 className="ui-chip ui-chip-lg"
                  aria-pressed={cashTendered === amt}
-                 style={{ padding: '0 6px' }}
                >
                  {money(amt)}
                </button>

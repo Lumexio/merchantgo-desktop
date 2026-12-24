@@ -3,7 +3,7 @@ import React, { act } from 'react';
 import { createRequire } from 'node:module';
 import { createRoot } from 'react-dom/client';
 import { contentSecurityPolicy } from '../vite.config.js';
-import { authenticateLocalPin, createLocalAdmin } from '../src/localPos.js';
+import { addLocalStaff, authenticateLocalPin, createLocalAdmin, startLocalShift } from '../src/localPos.js';
 import { TERMINAL_KEY, approvedCharges, keepCharges, payByCardFor, payCardParts } from '../src/components/TerminalPayment.jsx';
 import { enqueueDesktopOperation, flushDesktopQueue, readDesktopQueue } from '../src/api/kdsService.js';
 import App from '../src/App.jsx';
@@ -115,6 +115,30 @@ describe('offline PINs', () => {
     expect(JSON.parse(localStorage.getItem(CONFIG_KEY)).staff[0].pinHash).toMatch(/^pbkdf2\$/);
   });
 
+  it('keeps counting wrong PINs when a right one is refused because another shift is open', async () => {
+    await createLocalAdmin('Ana', '4731', 'MULTI_STATION_BAR');
+    await addLocalStaff('Lu', '5826');
+    await startLocalShift('4731');
+    for (let i = 0; i < 4; i++) await expect(authenticateLocalPin('9999')).rejects.toThrow('Invalid local staff PIN');
+    await expect(authenticateLocalPin('5826')).rejects.toThrow();
+    await expect(authenticateLocalPin('9999')).rejects.toThrow('Invalid local staff PIN');
+    await expect(authenticateLocalPin('4731')).rejects.toThrow('Try again in 30 seconds');
+  });
+
+  it('signs in with an old PIN even when the hash upgrade cannot be saved', async () => {
+    await createLocalAdmin('Ana', '4731');
+    const config = JSON.parse(localStorage.getItem(CONFIG_KEY));
+    config.staff[0].pinHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('4731'))), b => b.toString(16).padStart(2, '0')).join('');
+    delete config.pinSalt;
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (key === CONFIG_KEY) throw new DOMException('Storage is full', 'QuotaExceededError');
+      return setItem.call(this, key, value);
+    });
+    await expect(authenticateLocalPin('4731')).resolves.toMatchObject({ name: 'Ana' });
+  });
+
   it('refuses guessable PINs and locks the keypad after 5 wrong ones', async () => {
     for (const pin of ['1111', '1234', '9876', '1987']) await expect(createLocalAdmin('Ana', pin)).rejects.toThrow('harder to guess');
     await createLocalAdmin('Ana', '4731');
@@ -132,11 +156,25 @@ describe('card charges kept per sale', () => {
 
   it('reuses an approved charge only for the same sale and amount', async () => {
     keepCharges('order-1', [{ id: 'ch-1', amount: 20 }]);
-    expect(await payByCardFor('order-1', { token: 't', amount: 20 })).toEqual({ ok: true, terminalChargeId: 'ch-1' });
+    expect(await payByCardFor('order-1', { token: 't', amount: 20 })).toEqual({ ok: true, terminalChargeId: 'ch-1', unused: [] });
     // Another sale of the same amount is never paid with it (no terminal here, so nothing new is charged either).
     expect((await payByCardFor('order-2', { token: 't', amount: 20 })).terminalChargeId).toBeUndefined();
     // The total changed: the old charge is reported as unused, so it can be refunded.
     expect((await payByCardFor('order-1', { token: 't', amount: 25 })).unused).toEqual([{ id: 'ch-1', amount: 20 }]);
+  });
+
+  it('reports every other kept charge when a single card settles a sale with several', async () => {
+    keepCharges('order-1', [{ id: 'ch-10', amount: 10 }, { id: 'ch-20', amount: 20 }]);
+    const reused = await payByCardFor('order-1', { token: 't', amount: 20 });
+    expect(reused).toEqual({ ok: true, terminalChargeId: 'ch-20', unused: [{ id: 'ch-10', amount: 10 }] });
+    keepCharges('order-1', [{ id: 'ch-10', amount: 10 }, { id: 'ch-20', amount: 20 }]);
+    expect((await payByCardFor('order-1', { token: 't', amount: 30 })).unused).toEqual([{ id: 'ch-10', amount: 10 }, { id: 'ch-20', amount: 20 }]);
+  });
+
+  it('keeps earlier approvals when a retried split turns cash-only or is confirmed by hand', async () => {
+    const approved = [{ id: 'ch-5', amount: 5 }];
+    expect((await payCardParts({ token: 't', payments: [{ method: 'CASH', amount: 5 }], approved })).charges).toEqual(approved);
+    expect((await payCardParts({ token: undefined, payments: [{ method: 'CARD', amount: 5 }], approved })).charges).toEqual(approved);
   });
 
   it('hands approved split parts back on a retry instead of charging them again', async () => {
@@ -153,6 +191,8 @@ describe('offline sync queue', () => {
     const answers = [
       { ok: false, status: 409, json: async () => ({ message: 'This card charge was already used.' }) },
       { ok: false, status: 401, json: async () => ({ message: 'Session expired' }) },
+      // The next person signed in may not take payments; someone who can will send it later.
+      { ok: false, status: 403, json: async () => ({ message: 'SETTLE_ORDER is not available for role SERVER' }) },
     ];
     globalThis.fetch = vi.fn(async () => {
       const next = answers.shift();
@@ -163,10 +203,11 @@ describe('offline sync queue', () => {
     enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: 'b', paymentMethod: 'CASH' } });
     enqueueDesktopOperation({ kind: 'cashout', payload: { type: 'GENERAL' } });
     enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: 'c', paymentMethod: 'CASH' } });
+    enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: 'd', paymentMethod: 'CASH' } });
 
     const result = await flushDesktopQueue('t');
     expect(result.dropped.map(entry => entry.reason)).toEqual(['This card charge was already used.', 'cashout']);
-    expect(readDesktopQueue().map(operation => operation.payload.orderId)).toEqual(['b', 'c']);
+    expect(readDesktopQueue().map(operation => operation.payload.orderId)).toEqual(['b', 'c', 'd']);
   });
 });
 

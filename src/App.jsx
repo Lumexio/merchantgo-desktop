@@ -23,6 +23,7 @@ import {
 import { TerminalPicker, approvedCharges, keepCharges, payByCardFor, payCardParts } from './components/TerminalPayment.jsx';
 import RegisterView from './RegisterView';
 import {
+  appendAuditLog,
   addLocalMenuItem,
   authenticateLocalPin,
   closeLocalShift,
@@ -197,9 +198,13 @@ export default function App() {
   useEffect(() => {
     if (!session?.token || session?.offline) return;
     // Anything the server refused is gone from the queue; say what, and that a card charged for it needs a refund.
+    // The audit log keeps which sale and card charges were dropped, after the notice is gone.
     const flush = () => flushDesktopQueue(session.token).then(result => (result?.dropped || []).forEach(({ operation, reason }) => {
       const why = reason === 'cashout' ? t.alerts.cashoutOffline : reason;
-      notify(`${format(t.alerts.syncRefused, { reason: why })}${operation.payload?.terminalChargeId ? ` ${t.alerts.syncRefusedCard}` : ''}`, 'error');
+      const payload = operation.payload || {};
+      const chargeIds = [payload.terminalChargeId, ...(payload.payments || []).map(part => part.terminal_charge_id)].filter(Boolean);
+      appendAuditLog('SYNC_REFUSED', { kind: operation.kind, reason: why, orderId: payload.orderId?.id || payload.orderId, total: payload.orderId?.total, chargeIds });
+      notify(`${format(t.alerts.syncRefused, { reason: why })}${chargeIds.length ? ` ${t.alerts.syncRefusedCard} (${chargeIds.join(', ')})` : ''}`, 'error');
     })).catch(() => null);
     flush();
 
@@ -335,7 +340,7 @@ export default function App() {
       if (session?.token) {
         let settled = null;
         try { settled = (await settleCloudOrder(session.token, id, method, tip, undefined, terminalChargeId))?.order; } catch(e) { if(e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: id, paymentMethod: method, tip, terminalChargeId } }); else throw e; }
-        keepCharges(id, []);
+        settleCharges(id, [terminalChargeId]);
         setAccounts(current => current.filter(account => account.id !== id));
         setReceipt(settled || { ...targetAccount, tip, payment_method: method, settled_at: new Date().toISOString() });
       }
@@ -363,6 +368,11 @@ export default function App() {
     if (charges.length) notify(chargedNote(charges), 'error');
   };
   // The customer has paid but the server refused the sale: say so, or they are charged again or leave unrecorded.
+  // A recorded sale used some kept charges (none for cash); any other was paid but holds no sale: refund it.
+  const settleCharges = (saleKey, used) => {
+    warnCharged(approvedCharges(saleKey).filter(charge => !used.includes(charge.id)));
+    keepCharges(saleKey, []);
+  };
   const refusedMessage = (error, saleKey) => {
     const kept = approvedCharges(saleKey);
     return kept.length ? `${error.message} ${chargedNote(kept)}` : error.message;
@@ -376,9 +386,7 @@ export default function App() {
     payments = paid.payments;
     let settled = null;
     try { settled = (await settleCloudOrder(session.token, account.id, undefined, 0, payments))?.order; } catch (e) { if (!(e.message.includes('fetch') || e.message.includes('Network'))) throw new Error(refusedMessage(e, account.id)); if (e.message.includes('fetch') || e.message.includes('Network')) enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: account.id, payments } }); else throw e; }
-    // A charge from an earlier try that no part matched any more (the split changed) is paid but in no sale.
-    warnCharged(paid.charges.filter(charge => !payments.some(part => part.terminal_charge_id === charge.id)));
-    keepCharges(account.id, []);
+    settleCharges(account.id, payments.map(part => part.terminal_charge_id));
     setAccounts(current => current.filter(entry => entry.id !== account.id));
     setSplitting(null);
     setReceipt(settled || { ...account, payments, tip: payments.reduce((sum, part) => sum + (part.tip || 0), 0), settled_at: new Date().toISOString() });
@@ -636,7 +644,7 @@ export default function App() {
             key={localStorage.getItem(BRANCH_KEY) || 'own-location'} // a new location starts with an empty cart: its menu differs
             menuItems={menuItems} 
             session={session}
-            onSettle={async ({ items, total, tax, tip = 0, method, payments }) => {
+            onSettle={async ({ items, total, tax, tip = 0, method, payments, saleId }) => {
               try {
                 let settled = null;
                 if (session?.offline) {
@@ -649,10 +657,9 @@ export default function App() {
                   setTimeout(() => setKdsWarning(false), 6000);
                 } else if (session?.token) {
                   // A terminal on this register takes the card before the sale is recorded; cancelling keeps the cart.
-                  // The cart is the sale: retrying the same cart reuses its approved charges, a different cart never does.
-                  const saleKey = `express:${JSON.stringify(items)}`;
+                  // The register gives each cart its own sale id: a retry reuses its approved charges, another cart never does.
+                  const saleKey = saleId;
                   let terminalChargeId;
-                  let charges = [];
                   if (method === 'CARD') {
                     const card = await payByCardFor(saleKey, { token: session.token, amount: total + tip });
                     if (!card.ok) return false;
@@ -664,7 +671,6 @@ export default function App() {
                     keepCharges(saleKey, paid.charges);
                     if (!paid.payments) { warnCharged(paid.charges); return false; }
                     payments = paid.payments;
-                    charges = paid.charges;
                   }
                   const payload = expressOrderPayload(items, total);
                   try {
@@ -674,8 +680,7 @@ export default function App() {
                       enqueueDesktopOperation({ kind: 'settle_order', payload: { orderId: payload, paymentMethod: method, tip, payments, terminalChargeId } });
                     } else throw new Error(refusedMessage(e, saleKey));
                   }
-                  if (payments) warnCharged(charges.filter(charge => !payments.some(part => part.terminal_charge_id === charge.id)));
-                  keepCharges(saleKey, []);
+                  settleCharges(saleKey, [terminalChargeId, ...(payments || []).map(part => part.terminal_charge_id)]);
                   // Queued offline: the server prices it on sync, so this receipt shows the register's own total.
                   settled ||= { id: payload.id, items: payload.items, total, tax, tip: payments ? payments.reduce((sum, part) => sum + (part.tip || 0), 0) : tip, payment_method: method, payments, settled_at: new Date().toISOString() };
                 }

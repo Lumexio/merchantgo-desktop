@@ -1,12 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { money, withTax } from './money';
 import { format, useI18n } from './i18n.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import OptionPicker from './components/OptionPicker.jsx';
+import { approvedCharges, keepCharges } from './components/TerminalPayment.jsx';
+import { notify } from './components/ui/index.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
   const [cart, setCart] = useState([]);
+  // Each cart is one sale: a retry keeps its id, so a refused sale's card charge is reused, and a new cart never shares
+  // it. An emptied or closed cart ends the sale; a charge it still holds was never recorded and needs a refund.
+  const saleId = useRef(`express:${crypto.randomUUID()}`);
+  const endSale = () => {
+    const kept = approvedCharges(saleId.current);
+    if (kept.length) notify(format(t.terminal.charged, { amounts: kept.map(charge => money(charge.amount)).join(', ') }), 'error');
+    keepCharges(saleId.current, []);
+    saleId.current = `express:${crypto.randomUUID()}`;
+  };
+  useEffect(() => { if (!cart.length) endSale(); }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => endSale, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [cashTendered, setCashTendered] = useState(null);
   const [tip, setTip] = useState('');
   const [splitting, setSplitting] = useState(false);
@@ -41,14 +54,14 @@ export default function RegisterView({ menuItems, session, onSettle }) {
 
   // The cart stays when the sale did not go through (a card cancelled on the terminal, an error), so it can be retried.
   const handlePay = async (method) => {
-    if (await onSettle({ items: cart, total: cartTotal, tax, tip: tipAmount, method }) === false) return;
+    if (await onSettle({ items: cart, total: cartTotal, tax, tip: tipAmount, method, saleId: saleId.current }) === false) return;
     setCart([]);
     setCashTendered(null);
     setTip('');
   };
 
   const handleSplit = async (payments) => {
-    if (await onSettle({ items: cart, total: cartTotal, tax, payments }) === false) return setSplitting(false);
+    if (await onSettle({ items: cart, total: cartTotal, tax, payments, saleId: saleId.current }) === false) return setSplitting(false);
     setCart([]);
     setCashTendered(null);
     setTip('');

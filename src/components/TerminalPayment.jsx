@@ -33,11 +33,17 @@ export const keepCharges = (saleKey, charges) => (charges.length ? unrecorded.se
  * terminal (or asks with `confirmMessage`). `unused` is an earlier charge for this sale that no longer fits the total.
  */
 export async function payByCardFor(saleKey, { token, amount, confirmMessage }) {
-  const [kept] = approvedCharges(saleKey);
-  if (kept && kept.amount === cents(amount)) return { ok: true, terminalChargeId: kept.id };
+  const kept = approvedCharges(saleKey);
+  const match = kept.find(charge => charge.amount === cents(amount));
+  // Every other kept charge is reported as unused (so it is refunded) once this card is settled on.
+  if (match) {
+    keepCharges(saleKey, [match]);
+    return { ok: true, terminalChargeId: match.id, unused: kept.filter(charge => charge !== match) };
+  }
   const paid = await payByCard({ token, amount, confirmMessage });
-  if (paid.ok && paid.terminalChargeId) keepCharges(saleKey, [{ id: paid.terminalChargeId, amount: cents(amount) }]);
-  return { ...paid, unused: paid.ok && kept ? [kept] : [] };
+  if (!paid.ok) return { ...paid, unused: [] };
+  keepCharges(saleKey, paid.terminalChargeId ? [{ id: paid.terminalChargeId, amount: cents(amount) }] : []);
+  return { ...paid, unused: kept };
 }
 
 /**
@@ -47,11 +53,12 @@ export async function payByCardFor(saleKey, { token, amount, confirmMessage }) {
  */
 export async function payCardParts({ token, payments, confirmMessage, approved = [] }) {
   const card = payments.filter(part => part.method === 'CARD');
-  if (!card.length) return { payments, charges: [] };
+  // Earlier approvals stay in `charges` on every path: they still need a sale or a refund.
+  if (!card.length) return { payments, charges: approved };
   if (!token || !localStorage.getItem(TERMINAL_KEY)) {
-    if (!confirmMessage) return { payments, charges: [] };
+    if (!confirmMessage) return { payments, charges: approved };
     const total = card.reduce((sum, part) => sum + part.amount + (part.tip || 0), 0);
-    return { payments: (await ask(confirmMessage(total))) ? payments : null, charges: [] };
+    return { payments: (await ask(confirmMessage(total))) ? payments : null, charges: approved };
   }
   const unused = [...approved];
   const charges = [];

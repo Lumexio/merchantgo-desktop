@@ -141,8 +141,8 @@ export function readDesktopQueue() {
 }
 
 // The server answered and said no (bad request, not found, conflict): retrying cannot help. No answer, an expired
-// sign-in or a busy server can, so those stay queued.
-const refused = error => error.status >= 400 && error.status < 500 && ![401, 408, 429].includes(error.status);
+// sign-in, a role without permission (the next person to sign in may have it) or a busy server can, so those stay queued.
+const refused = error => error.status >= 400 && error.status < 500 && ![401, 403, 408, 429].includes(error.status);
 
 /**
  * Sends what was saved offline. Returns `dropped`: operations the server refused (or old offline cashouts, which are no

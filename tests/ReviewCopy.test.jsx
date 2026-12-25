@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../src/App.jsx';
@@ -23,11 +23,17 @@ const button = text => [...document.querySelectorAll('button')].find(b => b.text
 const line = { menu_item_id: 'm1', qty: 1 };
 const order = { id: 'o1', table: 'Express Counter', total: 3, items: ['Latte x1'], lines: [line], server: 'Sam', waiter: 'Sam', status: 'OPEN', time: 'Cloud', created_at: '2026-12-17T14:05:00Z' };
 
+// Unmounted after each test: a root left running keeps scheduling React work after the test window is torn down.
+const roots = [];
+afterEach(async () => { await act(async () => { roots.splice(0).forEach(root => root.unmount()); }); });
+
 async function signIn(session) {
   authenticatePin.mockResolvedValue({ token: 't', name: 'Sam', settings: { business_type: 'solo' }, ...session });
   const view = document.createElement('div');
   document.body.appendChild(view);
-  await act(async () => { createRoot(view).render(<><App /><UIHost /></>); });
+  const root = createRoot(view);
+  roots.push(root);
+  await act(async () => { root.render(<><App /><UIHost /></>); });
   await act(async () => {
     type(document.querySelector('input[aria-label="Station code"]'), 'ABC');
     type(document.querySelector('input[aria-label="Staff PIN"]'), '1234');

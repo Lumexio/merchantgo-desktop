@@ -14,6 +14,7 @@ export default {
     continueOffline: "Работать без интернета",
     createAdmin: 'Создать локального администратора',
     adminName: 'Имя администратора (например, Шеф)',
+    businessType: 'Тип бизнеса',
     soloFoodTruck: 'Фудтрак (один)',
     multiStation: 'Ресторан / бар с несколькими станциями',
     adminPin: 'PIN сотрудника из 4 цифр',

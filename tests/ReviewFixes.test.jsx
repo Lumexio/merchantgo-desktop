@@ -30,9 +30,11 @@ describe('UI review quick fixes (desktop)', () => {
     expect(labels).toEqual(expect.arrayContaining([money(76), money(80), money(100)]));
     expect(labels).not.toContain('$20');
 
-    // The card button uses the theme's action pair, which the next test holds to 4.5:1 or more in every theme.
+    // The card button is the shared primary button (.btn-pos, the theme's action pair), which the next test holds to
+    // 4.5:1 or more in every theme; no inline colour overrides it.
     const card = [...view.querySelectorAll('button')].find(b => b.textContent.includes('Record card payment'));
-    expect([card.style.background, card.style.color]).toEqual(['var(--action)', 'var(--on-action)']);
+    expect(card.classList.contains('btn-pos')).toBe(true);
+    expect([card.style.background, card.style.color]).toEqual(['', '']);
   });
 
   it('puts readable text on the primary buttons in every theme', () => {

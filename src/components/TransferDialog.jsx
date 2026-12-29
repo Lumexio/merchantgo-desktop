@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { shownName } from '../names.js';
 import { useI18n } from '../i18n.jsx';
-import { Dialog } from './ui/index.jsx';
+import { Button, Dialog } from './ui/index.jsx';
 
 // ds-allow-hardcode:start -- same inline values as the other desktop dialogs; the desktop app has no spacing tokens.
 /** Moves an open order to a staff member the cashier picks; the server checks the name belongs to the team. */
@@ -31,15 +31,15 @@ export default function TransferDialog({ order, names, onPick, onClose }) {
         <fieldset style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: '4px' }}>
           <legend style={{ marginBottom: '8px', color: 'var(--text-muted)' }}>{t.transfer.to}</legend>
           {choices.map(name => (
-            <label key={name} style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer' }}>
+            <label key={name} style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '48px', cursor: 'pointer' }}>
               <input type="radio" name="transfer_to" value={name} checked={picked === name} onChange={() => setPicked(name)} />{name}
             </label>
           ))}
         </fieldset>
         {error && <p role="alert" style={{ margin: 0, color: 'var(--accent-error)' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-          <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '12px 18px', minHeight: '44px' }}>{t.transfer.cancel}</button>
-          <button type="submit" className="btn-pos" disabled={!picked || saving} style={{ padding: '12px 18px', minHeight: '44px', opacity: picked ? 1 : 0.5 }}>{t.transfer.confirm}</button>
+          <Button variant="secondary" onClick={onClose}>{t.transfer.cancel}</Button>
+          <Button type="submit" disabled={!picked || saving}>{t.transfer.confirm}</Button>
         </div>
     </Dialog>
   );

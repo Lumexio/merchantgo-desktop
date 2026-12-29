@@ -27,6 +27,8 @@ const type = (input, value) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
+// The start screen's fields carry visible labels (shared <Field>).
+const byLabel = text => document.getElementById([...document.querySelectorAll('label')].find(label => label.textContent === text).htmlFor);
 const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.includes(text));
 
 describe('desktop accessibility (coherence step 17)', () => {
@@ -52,8 +54,8 @@ describe('desktop accessibility (coherence step 17)', () => {
     await render(<I18nProvider><App /><UIHost /></I18nProvider>);
     expect(document.documentElement.lang).toBe('en');
     await act(async () => {
-      type(document.querySelector('input[aria-label="Station code"]'), 'ABC');
-      type(document.querySelector('input[aria-label="Staff PIN"]'), '1234');
+      type(byLabel('Station code'), 'ABC');
+      type(byLabel('Staff PIN'), '1234');
     });
     await act(async () => { button('Connect Cloud Station').click(); });
     await act(async () => { button('Active Floor Accounts').click(); });

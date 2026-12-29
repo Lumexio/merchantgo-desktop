@@ -14,6 +14,7 @@ export default {
     continueOffline: "Usar sin internet",
     createAdmin: 'Crear administrador local',
     adminName: 'Nombre del administrador (p. ej. Jefe)',
+    businessType: 'Tipo de negocio',
     soloFoodTruck: 'Food Truck individual',
     multiStation: 'Restaurante / bar con varias estaciones',
     adminPin: 'PIN de empleado de 4 dígitos',

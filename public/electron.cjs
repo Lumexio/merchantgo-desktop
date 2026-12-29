@@ -38,9 +38,9 @@ function createWindow() {
   });
   // A crashed or reloading page cannot answer, so the window must close normally until it asks again.
   mainWindow.webContents.on('render-process-gone', () => { closeGuardReady = false; });
-  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
-    if (isMainFrame && !isInPlace) closeGuardReady = false;
-  });
+  // Only a navigation that really replaced the page (a reload) counts; a cancelled one, such as a dropped file
+  // that will-navigate blocks, leaves the page and its close prompt in place.
+  mainWindow.webContents.on('did-navigate', () => { closeGuardReady = false; });
 
   const devUrl = 'http://localhost:5173';
   const prodPath = path.join(__dirname, '../dist/index.html');

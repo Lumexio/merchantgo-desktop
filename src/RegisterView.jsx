@@ -4,7 +4,7 @@ import { format, useI18n } from './i18n.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import OptionPicker from './components/OptionPicker.jsx';
 import { approvedCharges, keepCharges } from './components/TerminalPayment.jsx';
-import { notify } from './components/ui/index.jsx';
+import { Button, notify } from './components/ui/index.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();

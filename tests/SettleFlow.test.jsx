@@ -21,6 +21,8 @@ const type = (input, value) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
+// The start screen's fields carry visible labels (shared <Field>).
+const byLabel = text => document.getElementById([...document.querySelectorAll('label')].find(label => label.textContent === text).htmlFor);
 const order = (id, table, total) => ({ id, table, total, items: ['Latte x1'], waiter: 'Sam', server: 'Sam', status: 'OPEN', time: 'Cloud' });
 const accept = async () => { await act(async () => { document.querySelector('[role="dialog"] button[type="submit"]').click(); }); };
 
@@ -29,8 +31,8 @@ async function openCashSettle() {
   document.body.appendChild(view);
   await act(async () => { createRoot(view).render(<><App /><UIHost /></>); });
   await act(async () => {
-    type(document.querySelector('input[aria-label="Station code"]'), 'ABC');
-    type(document.querySelector('input[aria-label="Staff PIN"]'), '1234');
+    type(byLabel('Station code'), 'ABC');
+    type(byLabel('Staff PIN'), '1234');
   });
   await act(async () => { button('Connect Cloud Station').click(); });
   await act(async () => { button('Active Floor Accounts').click(); });

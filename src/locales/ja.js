@@ -14,6 +14,7 @@ export default {
     continueOffline: "インターネットなしで使う",
     createAdmin: '端末の管理者を作成',
     adminName: '管理者名（例：店長）',
+    businessType: '業種',
     soloFoodTruck: '個人フードトラック',
     multiStation: '複数ステーションのレストラン／バー',
     adminPin: '4桁のスタッフPIN',

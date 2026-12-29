@@ -40,7 +40,7 @@ export default function BranchSwitcher({ session, onChange }) {
     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
       {t.header.location}
       {/* ds-allow-native-select: same native select as the language picker beside it */}
-      <select value={localStorage.getItem(BRANCH_KEY) || session.branch_id} onChange={event => pick(event.target.value)} style={{ background: 'var(--border-glass)', border: '1px solid var(--border-glass)', color: 'var(--text-main)', padding: '8px 14px', borderRadius: 0, fontSize: '0.85rem' }}>
+      <select value={localStorage.getItem(BRANCH_KEY) || session.branch_id} onChange={event => pick(event.target.value)} className="ui-input ui-sm">
         {branches.map(branch => <option key={branchKey(branch)} value={branchKey(branch)}>{shownName(branch.name, t)}</option>)}
       </select>
     </label>

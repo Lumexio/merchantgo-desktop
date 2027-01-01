@@ -145,6 +145,10 @@ export default {
   },
   note: { title: 'Заметка для кухни', label: 'Заметка для кухни (аллергии, без лука…)', cancel: 'Отмена', save: 'Сохранить' },
   register: {
+    soldOut: 'Нет в наличии',
+    left: 'Осталось {count}',
+    soldOutConfirm: 'В StockMachine не осталось запасов для «{name}». Всё равно продать?',
+    sellAnyway: 'Всё равно продать',
     tip: "Чаевые",
     due: "Итого с чаевыми:",
     tax: "Налог:",

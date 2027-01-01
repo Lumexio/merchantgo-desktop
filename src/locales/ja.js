@@ -145,6 +145,10 @@ export default {
   },
   note: { title: 'キッチンへのメモ', label: 'キッチンへのメモ（アレルギー、玉ねぎ抜きなど）', cancel: 'キャンセル', save: '保存' },
   register: {
+    soldOut: '売り切れ',
+    left: '残り {count}',
+    soldOutConfirm: 'StockMachine に {name} の在庫がありません。それでも販売しますか？',
+    sellAnyway: '販売する',
     tip: "チップ",
     due: "チップ込み合計:",
     tax: "税:",

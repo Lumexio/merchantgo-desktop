@@ -145,6 +145,10 @@ export default {
   },
   note: { title: 'Nota para cocina', label: 'Nota para cocina (alergias, sin cebolla…)', cancel: 'Cancelar', save: 'Guardar' },
   register: {
+    soldOut: 'Agotado',
+    left: 'Quedan {count}',
+    soldOutConfirm: 'StockMachine ya no tiene inventario para {name}. ¿Venderlo de todos modos?',
+    sellAnyway: 'Vender de todos modos',
     tip: "Propina",
     due: "Total con propina:",
     tax: "Impuestos:",

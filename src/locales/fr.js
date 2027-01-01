@@ -145,6 +145,10 @@ export default {
   },
   note: { title: 'Note pour la cuisine', label: 'Note pour la cuisine (allergies, sans oignon…)', cancel: 'Annuler', save: 'Enregistrer' },
   register: {
+    soldOut: 'Épuisé',
+    left: 'Encore {count}',
+    soldOutConfirm: 'StockMachine n’a plus de stock pour {name}. Le vendre quand même ?',
+    sellAnyway: 'Vendre quand même',
     tip: "Pourboire",
     due: "Total avec pourboire :",
     tax: "Taxes :",

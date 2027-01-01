@@ -4,7 +4,7 @@ import { format, useI18n } from './i18n.jsx';
 import SplitPaymentDialog from './components/SplitPaymentDialog.jsx';
 import OptionPicker from './components/OptionPicker.jsx';
 import { approvedCharges, keepCharges } from './components/TerminalPayment.jsx';
-import { Button, notify } from './components/ui/index.jsx';
+import { Button, ask, notify } from './components/ui/index.jsx';
 
 export default function RegisterView({ menuItems, session, onSettle }) {
   const { t } = useI18n();
@@ -40,7 +40,11 @@ export default function RegisterView({ menuItems, session, onSettle }) {
     }
   };
 
-  const addToCart = (item) => {
+  // stock_servings comes from StockMachine (null: not tracked). Counts can lag a minute, so the cashier decides.
+  const inCart = (item) => cart.filter(line => line.id === item.id).reduce((sum, line) => sum + line.qty, 0);
+  const addToCart = async (item) => {
+    if (item.stock_servings != null && inCart(item) >= item.stock_servings
+      && !(await ask(format(t.register.soldOutConfirm, { name: item.name }), { confirmLabel: t.register.sellAnyway }))) return;
     if (item.option_groups?.length) setPicking(item);
     else addLine(item);
   };
@@ -80,11 +84,13 @@ export default function RegisterView({ menuItems, session, onSettle }) {
             key={item.id}
             onClick={() => addToCart(item)}
             className="glass-box ui-card-button"
-            style={{ padding: '20px', borderTop: '3px solid var(--primary)' }}
+            style={{ padding: '20px', borderTop: `3px solid ${item.stock_servings === 0 ? 'var(--accent-error)' : 'var(--primary)'}` }}
           >
             <span style={{ display: 'block', fontWeight: 800, marginBottom: '8px' }}>{item.name}</span>
             <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>{item.category}</span>
             <span style={{ display: 'block', color: 'var(--accent-success)', fontWeight: 800 }}>{money(Number(item.price))}</span>
+            {item.stock_servings === 0 && <span data-test="sold-out" style={{ display: 'block', marginTop: '8px', color: 'var(--accent-error)', fontWeight: 700, fontSize: '0.85rem' }}>{t.register.soldOut}</span>}
+            {item.stock_servings > 0 && <span data-test="servings-left" style={{ display: 'block', marginTop: '8px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>{format(t.register.left, { count: item.stock_servings })}</span>}
           </button>
         ))}
         {menuItems.length === 0 && (

@@ -145,6 +145,10 @@ export default {
   },
   note: { title: 'Kitchen note', label: 'Kitchen note (allergies, no onions…)', cancel: 'Cancel', save: 'Save' },
   register: {
+    soldOut: 'Sold out',
+    left: '{count} left',
+    soldOutConfirm: 'StockMachine has no stock left for {name}. Sell it anyway?',
+    sellAnyway: 'Sell anyway',
     tip: "Tip",
     due: "Total with tip:",
     tax: "Tax:",
